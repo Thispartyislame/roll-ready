@@ -1,5 +1,6 @@
 // Campaign world data: NPCs, locations, factions, quests, encounters.
 import { html, useState, useRef, S, listOf, byId, label, create, edit, del, go, tagsOf, parseMentions, clock, xpOf, budgets, difficultyLabel, TIERS, toast, num } from './lib.js';
+import { Icon, Badge } from './icons.js';
 import { Bound, Field, Select, Ref, Picker, Links, Tags, TwoPane, Empty } from './components.js';
 import { addNpc, addEncounter, addParty } from './combat.js';
 import { go as nav } from './lib.js';
@@ -37,9 +38,10 @@ export function EntityScreen({ type }) {
       <input ref=${addRef} class="quickadd" placeholder="+ New ${NAMES[type].toLowerCase() === 'npc' ? 'NPC' : NAMES[type].toLowerCase()} — name, then Enter" onKeyDown=${add} />
       <input class="filter" placeholder="Filter by name or tag" value=${q} onInput=${(e) => setQ(e.target.value)} />
       <div class="rows">
-        ${rows.map((e) => html`<div key=${e.id} class="row ${cur?.id === e.id ? 'on' : ''} ${e.status === 'dead' ? 'dim' : ''}" onClick=${() => go(type, e.id)}>
-          <div class="rname">${label(e)}</div>
-          <div class="rsub">${subline(type, e)} <${Tags} e=${e} /></div>
+        ${rows.map((e) => html`<div key=${e.id} class="row withbadge ${cur?.id === e.id ? 'on' : ''} ${e.status === 'dead' ? 'dim' : ''}" onClick=${() => go(type, e.id)}>
+          <${Badge} type=${type} e=${e} name=${label(e)} />
+          <div class="rtext"><div class="rname">${label(e)}</div>
+          <div class="rsub">${subline(type, e)} <${Tags} e=${e} /></div></div>
         </div>`)}
         ${!rows.length ? html`<${Empty}>${all.length ? 'Nothing matches.' : `No ${NAMES[type].toLowerCase()}s yet. Type a name above and press Enter.`}<//>` : ''}
       </div>`}
@@ -47,6 +49,7 @@ export function EntityScreen({ type }) {
 }
 
 const Head = ({ type, e, children }) => html`<div class="dhead">
+  <${Badge} type=${type} e=${e} name=${label(e)} size="lg" />
   <${Bound} type=${type} obj=${e} k=${nameKey(type)} cls="title" placeholder="Name" />
   ${children}
   <button class="danger ghost" onClick=${async () => { if (await del(type, e)) go(type, null); }}>Delete</button>

@@ -119,15 +119,15 @@ the sidebar, and create new ones in **Settings & about**.
 - **Sidebar (left):** every screen, grouped into *At the table*, *Campaign* and *Library*. The
   numbers show how many entries each one holds.
 - **Top bar:** the tools you need mid-session, on every screen:
-  - **🔍 Ctrl K**: the [command palette](#the-command-palette).
+  - **Search (Ctrl K)**: the [command palette](#the-command-palette).
   - **LIVE** and the quick-note field: write a note to the session you're running (**Ctrl+J**).
-    If no session is live, this shows **▶ Start session** instead.
-  - **● Rec**: [record the session](#recording-a-session).
-  - **🎲 2d6+3**: the quick-roll box (**Ctrl+E**). The number beside it is your last roll.
-  - **🎲** (the dice button): the [dice roller and roll history](#dice) (**Ctrl+D**).
-  - **⏳ Timers**: [countdown timers](#countdown-timers-and-the-stopwatch).
+    If no session is live, this shows **Start session** instead.
+  - **Rec**: [record the session](#recording-a-session).
+  - **Roll 2d6+3**: the quick-roll box (**Ctrl+E**). The number beside it is your last roll.
+  - **the d20 button**: the [dice roller and roll history](#dice) (**Ctrl+D**).
+  - **Timers**: [countdown timers](#countdown-timers-and-the-stopwatch).
   - **00:00**: the stopwatch (**Ctrl+T**).
-  - **⚡ NPC**: the [emergency NPC generator](#emergency-npc) (**Ctrl+N**).
+  - **NPC**: the [emergency NPC generator](#emergency-npc) (**Ctrl+N**).
 - **Bottom of the sidebar:**
   - **Theme**: switches between following your system, dark and light.
   - **Shortcuts**: the full shortcut list.
@@ -216,7 +216,7 @@ the command palette.
 
 ![A live session with notes, a linked NPC and the recordings section](images/session.png)
 
-- **▶ Start a new session** creates today's session and makes it **LIVE**. The quick-note field in
+- **Start a new session** creates today's session and makes it **LIVE**. The quick-note field in
   the top bar always writes to the live session, from any screen: press **Ctrl+J**, type, press
   **Enter**.
 - **Link NPCs and quests while you type** by typing `@` followed by a name: pick from the list with
@@ -244,10 +244,10 @@ The tracker (**Ctrl+I**) is built for the middle of a fight: everything is one c
 - **Run encounter** from an encounter, or type an encounter name into **Add from library**.
 - **Add from library** also finds monsters and NPCs. For monsters, set how many in the small
   number box first.
-- **+ Party** loads your saved party.
+- **Party** loads your saved party.
 - **Quick add** takes a name and optional initiative, HP and AC. Tick **PC** for player
   characters, which stay when combat ends.
-- **🎲 Roll init** rolls initiative for every monster and NPC. Player characters keep whatever
+- **Roll init** rolls initiative for every monster and NPC. Player characters keep whatever
   you typed.
 
 ### Running turns
@@ -310,11 +310,11 @@ each combatant.
 
 It **never** shows HP numbers, AC, stat blocks, your notes, or anyone you've hidden.
 
-- **Open it:** press **Ctrl+Shift+P**, use **🖥 Player view** in the tracker, or use the command
+- **Open it:** press **Ctrl+Shift+P**, use **Player view** in the tracker, or use the command
   palette. Press **Ctrl+Shift+P** again to close it.
 - **Move it** to another screen like any window. **Full screen** (or **F11**) fills whichever screen
   it is on; **Esc** leaves full screen.
-- **Send to display…** in the **🖥 Player view** menu appears when more than one screen is
+- **Send to display…** in the **Player view** menu appears when more than one screen is
   connected, and opens the view on the one you pick.
 - It **remembers** its size, position and screen. If that screen is no longer connected, it opens
   on your main screen instead.
@@ -324,7 +324,7 @@ It **never** shows HP numbers, AC, stat blocks, your notes, or anyone you've hid
 
 ![The player view menu in the tracker](images/player-menu.png)
 
-The **🖥 Player view** menu also controls what players see:
+The **Player view** menu also controls what players see:
 
 - **Health as Healthy / Bloodied / Near death:** untick it to hide health altogether.
 - **Theme:** System, Dark or Light, for the player view only.
@@ -369,7 +369,7 @@ sessions; **Clear** empties it.
 
 ## Countdown timers and the stopwatch
 
-**⏳ Timers** in the top bar opens the timer panel. Run as many timers as you like at once.
+**Timers** in the top bar opens the timer panel. Run as many timers as you like at once.
 
 ![The timer panel with a round timer attached to a combatant and a real-time timer](images/timers.png)
 
@@ -402,7 +402,7 @@ glossary, conditions, core rules, equipment, magic items and monsters.
 - Filter by type (Spells, Rules, Items, Monsters) and by source (**SRD**, your own **Mine**, or both).
 - **+ Spell**, **+ Item** and **+ House rule** add your own entries, marked **Mine**. Only your own
   entries can be edited or deleted.
-- **📌 Pin** keeps an entry beside the initiative tracker ([pinned panels](#pinned-reference-panels)).
+- **Pin** keeps an entry beside the initiative tracker ([pinned panels](#pinned-reference-panels)).
 
 The SRD leaves some published content out. If you search for something that isn't included, Roll
 Ready tells you so and where to look, and for monsters offers to add it as homebrew.
@@ -430,7 +430,7 @@ rather than a wizard's name. Roll Ready suggests the plain name when it can.
 
 ## Pinned reference panels
 
-Pin stat blocks, spells and rules (with **📌 Pin** in the lookup or the monster library) to keep
+Pin stat blocks, spells and rules (with **Pin** in the lookup or the monster library) to keep
 them in the tracker's side panel, under the selected combatant. Pin as many as you like; each can
 be collapsed or unpinned with ×. Pins are saved per campaign. The tracker screenshot above shows
 the Frightened condition pinned.
@@ -497,7 +497,7 @@ All the built-in table content was written for Roll Ready.
 ## Emergency NPC
 
 For the moment a player does something unexpected and you need a character *right now*. Press
-**Ctrl+N**, click **⚡ NPC** in the top bar, or choose "Emergency NPC" in the command palette. A
+**Ctrl+N**, click **NPC** in the top bar, or choose "Emergency NPC" in the command palette. A
 complete character is on screen immediately.
 
 ![The emergency NPC panel with lock and reroll buttons for each line](images/emergency-npc.png)
@@ -595,7 +595,7 @@ or turn it into a transcript.
 
 ![A session being recorded](images/recording.png)
 
-- Click **● Rec** in the top bar. It turns red and shows the running time. Click it again to stop.
+- Click **Rec** in the top bar. It turns red and shows the running time. Click it again to stop.
 - The recording belongs to the live session. If no session is live, one is started for you.
 - When you stop, a note with the length is added to the session, and the file is listed under
   **Recordings** on the session's page, with **Show in folder** to find it.
@@ -755,7 +755,7 @@ Ready is allowed to use it: on macOS in System Settings → Privacy & Security �
 Windows in Settings → Privacy & security → Microphone.
 
 **The player view opened on the wrong screen.** Use **Send to display…** in the tracker's
-**🖥 Player view** menu, or drag it and it will remember the new place.
+**Player view** menu, or drag it and it will remember the new place.
 
 **I deleted something by mistake.** Click **Undo** in the message at the bottom of the window. If
 it has gone, restore from your most recent backup.

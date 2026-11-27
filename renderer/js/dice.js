@@ -91,7 +91,7 @@ export function QuickRoll({ inputRef }) {
   const [text, setText] = useState('');
   const last = S.lastRoll;
   return html`<div class="quickroll" title="Type a roll and press Enter (Ctrl+E from anywhere). Examples: 2d6+3, d20, 4d6kh3, 2d20kh1+5">
-    <input ref=${inputRef} value=${text} placeholder="🎲 2d6+3" onInput=${(e) => setText(e.target.value)}
+    <input ref=${inputRef} value=${text} placeholder="Roll 2d6+3" onInput=${(e) => setText(e.target.value)}
       onKeyDown=${(e) => { if (e.key === 'Enter' && text.trim()) { if (roll(text)) e.target.select(); } else if (e.key === 'Escape') { setText(''); e.target.blur(); } }} />
     ${last ? html`<button class="lastroll" title=${rollLine(last) + '\n' + last.detail + '\n\nClick to open the dice roller and history'} onClick=${toggleDice}><b>${last.total}</b></button>` : ''}
   </div>`;

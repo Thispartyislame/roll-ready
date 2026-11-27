@@ -1,6 +1,7 @@
 // Session log: start a session, append notes fast, browse and search past sessions.
 import { html, useState, useRef, useEffect, S, byId, label, create, edit, del, go, setKv, call, notify, today, clock,
   parseMentions, plainBody, mentionsIn, tokenize, nameScore, reloadCampaign } from './lib.js';
+import { Icon } from './icons.js';
 import { Bound, Field, Ref, Links, TwoPane, Empty, Select } from './components.js';
 import { Recordings } from './recording.js';
 
@@ -106,7 +107,7 @@ export function SessionScreen() {
 
   return html`<${TwoPane}
     list=${html`
-      <button class="primary block" onClick=${startSession}>▶ Start a new session</button>
+      <button class="primary block" onClick=${startSession}><${Icon} n="play" size=${15} />Start a new session</button>
       <div class="searchbox">
         <input class="filter" placeholder="Search all notes…" value=${q} onInput=${(e) => setQ(e.target.value)} />
         <div class="pair"><${Select} value=${npc} empty="Any NPC" options=${opts('npc')} onChange=${setNpc} /><${Select} value=${quest} empty="Any quest" options=${opts('quest')} onChange=${setQuest} /></div>
@@ -136,7 +137,7 @@ function SessionDetail({ s }) {
       <input type="date" value=${s.date} onInput=${(e) => edit('session', s, { date: e.target.value })} />
       <${Bound} type="session" obj=${s} k="title" cls="title" placeholder="Session title (optional)" />
       ${act?.id === s.id
-        ? html`<button onClick=${() => setKv('activeSession:' + S.cid, null).then(notify)}>■ End session</button>`
+        ? html`<button onClick=${() => setKv('activeSession:' + S.cid, null).then(notify)}><${Icon} n="stop" size=${14} />End session</button>`
         : html`<button onClick=${() => { setKv('activeSession:' + S.cid, s.id); notify(); }} title="Quick notes from the top bar will go to this session">Make live</button>`}
       <button class="danger ghost" onClick=${async () => { if (await del('session', s)) go('session', null); }}>Delete</button>
     </div>

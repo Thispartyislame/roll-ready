@@ -1,5 +1,6 @@
 // Initiative tracker — the screen that's open during combat. Everything is one click or one keystroke.
 import { html, useState, useRef, useEffect, S, byId, label, toast, num, call, notify, pins, togglePin, sign, mod, go } from './lib.js';
+import { Icon } from './icons.js';
 import { Picker, Empty, useHotkey } from './components.js';
 import { tracker, touch, order, isDown, step, removeCombatant, withUndo, rollAll, resetCombat, damage, addMonster, addNpc, addAdhoc, addEncounter, addParty, saveOutcome, pushPublic } from './combat.js';
 import { StatBlock } from './monsters.js';
@@ -45,7 +46,7 @@ function Row({ c, active, selected, onSelect, menuOpen, setMenu, heal, endHeal }
   const pct = c.maxHp ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 0;
   const descOf = (name) => S.conditions.find((k) => k.name === name)?.description || '';
   return html`<div class="crow ${active ? 'active' : ''} ${down ? 'down' : ''} ${selected ? 'sel' : ''} ${c.hidden ? 'hiddenrow' : ''} ${c.kind}" onClick=${onSelect}>
-    <div class="turn">${active ? '▶' : ''}</div>
+    <div class="turn">${active ? html`<${Icon} n="play" size=${14} cls="solid" />` : ''}</div>
     <input class="init" type="number" value=${c.init ?? ''} placeholder="—" title="Initiative" onClick=${(e) => e.stopPropagation()}
       onInput=${(e) => { c.init = num(e.target.value); touch(); }} />
     <div class="who">
@@ -106,7 +107,7 @@ function PlayerMenu() {
   const p = S.player || { open: false, theme: 'auto' };
   useEffect(() => { if (open) call('displays').then(setDisplays); }, [open]);
   return html`<span class="condwrap">
-    <button class=${p.open ? 'on' : ''} onClick=${() => setOpen(!open)} title="Player-facing window for a second monitor, projector or shared screen">🖥 Player view</button>
+    <button class=${p.open ? 'on' : ''} onClick=${() => setOpen(!open)} title="Player-facing window for a second monitor, projector or shared screen"><${Icon} n="monitor" size=${16} />Player view</button>
     ${open ? html`<div class="pvmenu" onMouseLeave=${() => setOpen(false)}>
       ${p.open ? html`<button class="block" onClick=${() => call('playerClose')}>Close player view</button>`
         : html`<button class="primary block" onClick=${() => popOutPlayer()}>Pop out player view</button>`}
@@ -194,11 +195,11 @@ export function TrackerScreen() {
     <div class="tmain">
       <div class="tbar">
         <div class="round">Round <b>${t.round}</b></div>
-        <button onClick=${() => { step(-1); setSel(null); }} title="Previous turn (← or P)">◀</button>
-        <button class="primary big" onClick=${() => { step(1); setSel(null); }} title="Next turn (Space, → or N)">Next turn ▶</button>
+        <button onClick=${() => { step(-1); setSel(null); }} title="Previous turn (← or P)" aria-label="Previous turn"><${Icon} n="prev" size=${16} /></button>
+        <button class="primary big" onClick=${() => { step(1); setSel(null); }} title="Next turn (Space, → or N)">Next turn<${Icon} n="next" size=${18} /></button>
         <span class="spacer"></span>
-        <button onClick=${rollAll} title="Roll initiative for every monster and NPC (PCs keep what you typed)">🎲 Roll init</button>
-        <button onClick=${() => addParty()} title="Load this campaign's saved party">+ Party</button>
+        <button onClick=${rollAll} title="Roll initiative for every monster and NPC (PCs keep what you typed)"><${Icon} n="d20" size=${16} />Roll init</button>
+        <button onClick=${() => addParty()} title="Load this campaign's saved party"><${Icon} n="party" size=${16} />Party</button>
         <${PlayerMenu} />
         <button onClick=${() => setEnding(true)} disabled=${!list.length} title="Save the outcome to the session log and clear the monsters">End combat…</button>
         <button class="danger ghost" onClick=${() => { withUndo('Cleared the tracker.', () => resetCombat(false)); setSel(null); }} disabled=${!list.length} title="Remove everyone from the tracker">Clear</button>
@@ -233,7 +234,7 @@ export function TrackerScreen() {
             <div class="sbsub">${npc ? [npc.description, npc.personality].filter(Boolean).join(' — ') || 'NPC — no stat block linked.' : shown.kind === 'pc' ? 'Player character' : 'No stat block.'}</div></div>`
         : html`<${Empty}>The selected combatant's stat block shows here. Pin spells, rules and stat blocks from the lookup to keep them below.<//>`}
       ${pins().map((p) => { const e = byId(p.t, p.id); return html`<details class="pin" open key=${p.t + p.id}>
-        <summary>📌 ${e.name}<button class="x" title="Unpin" onClick=${(ev) => { ev.preventDefault(); togglePin(p.t, p.id); }}>×</button></summary>
+        <summary><${Icon} n="pin" size=${15} />${e.name}<button class="x" title="Unpin" onClick=${(ev) => { ev.preventDefault(); togglePin(p.t, p.id); }}>×</button></summary>
         ${p.t === 'monster' ? html`<${StatBlock} m=${e} />` : html`<${EntryView} t=${p.t} e=${e} q="" compact />`}</details>`; })}
     </div>
     ${ending ? html`<${EndCombat} close=${() => setEnding(false)} />` : ''}

@@ -2,6 +2,7 @@
 // process every few seconds, which appends it to a file in "roll-ready-recordings" beside the database.
 // The file is an ordinary .webm (Opus) audio file, attached to the live session.
 import { html, useState, useEffect, S, notify, call, create, setKv, toast, label, today, byId } from './lib.js';
+import { Icon } from './icons.js';
 
 const R = { rec: null, stream: null, started: 0, file: null, sessionId: null, queue: Promise.resolve() };
 export const isRecording = () => !!R.rec;
@@ -45,8 +46,8 @@ export function RecButton() {
   const [, tick] = useState(0);
   useEffect(() => { const i = setInterval(() => R.rec && tick((n) => n + 1), 1000); return () => clearInterval(i); }, []);
   return R.rec
-    ? html`<button class="recbtn on" onClick=${stopRecording} title="Recording this session's audio — click to stop and save">● REC ${clockOf(Date.now() - R.started)}</button>`
-    : html`<button class="recbtn" onClick=${startRecording} title="Record this session's audio from your microphone">● Rec</button>`;
+    ? html`<button class="recbtn on" onClick=${stopRecording} title="Recording this session's audio — click to stop and save"><${Icon} n="rec" size=${14} />REC ${clockOf(Date.now() - R.started)}</button>`
+    : html`<button class="recbtn" onClick=${startRecording} title="Record this session's audio from your microphone"><${Icon} n="rec" size=${14} />Rec</button>`;
 }
 
 const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
@@ -64,6 +65,6 @@ export function Recordings({ sessionId }) {
       ${r.live ? '' : html`<button class="danger ghost" onClick=${async () => { if (confirm(`Delete the recording “${r.file.replace(/^s\d+-/, '')}”? The audio file is removed for good.`)) { await call('recDelete', r.file); load(); } }}>Delete</button>`}
     </div>`)}
     ${!list.length ? html`<div class="muted">No recordings for this session yet.</div>` : ''}
-    <div class="rowbtns">${here ? html`<button onClick=${stopRecording}>■ Stop recording</button>` : R.rec ? html`<span class="muted">Recording another session…</span>` : html`<button onClick=${startRecording} title="Records into the live session">● Record audio</button>`}</div>
+    <div class="rowbtns">${here ? html`<button onClick=${stopRecording}><${Icon} n="stop" size=${14} />Stop recording</button>` : R.rec ? html`<span class="muted">Recording another session…</span>` : html`<button onClick=${startRecording} title="Records into the live session"><${Icon} n="rec" size=${14} />Record audio</button>`}</div>
   </div>`;
 }

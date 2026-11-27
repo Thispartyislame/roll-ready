@@ -1,5 +1,6 @@
 // Monster library: 2024-format stat block, homebrew editor, and the library screen.
 import { html, useState, S, byId, create, edit, del, go, sign, mod, crNum, nameScore, md, esc, XP_BY_CR, isPinned, togglePin } from './lib.js';
+import { Icon, Badge } from './icons.js';
 import { roll } from './dice.js';
 import { Field, TwoPane, Empty } from './components.js';
 import { addMonster } from './combat.js';
@@ -46,7 +47,7 @@ export function StatBlock({ m, who }) {
   </div>`;
 }
 
-export const Pin = ({ t, id }) => html`<button class=${isPinned(t, id) ? 'on' : ''} title="Keep this visible beside the initiative tracker" onClick=${() => togglePin(t, id)}>📌 ${isPinned(t, id) ? 'Pinned' : 'Pin'}</button>`;
+export const Pin = ({ t, id }) => html`<button class=${isPinned(t, id) ? 'on' : ''} title="Keep this visible beside the initiative tracker" onClick=${() => togglePin(t, id)}><${Icon} n="pin" size=${15} />${isPinned(t, id) ? 'Pinned' : 'Pin'}</button>`;
 
 export async function newHomebrew(name) {
   const m = await create('monster', { name, cr: '', type: '', ac: 10, hp: 10, init_bonus: 0, data: { name, size: 'Medium', abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, traits: [], actions: [], bonus_actions: [], reactions: [], legendary_actions: [] } });
@@ -142,9 +143,10 @@ export function MonsterScreen() {
         <div class="seg">${[['all', 'All'], ['srd', 'SRD'], ['mine', 'Mine']].map(([k, l]) => html`<button class=${src === k ? 'on' : ''} onClick=${() => setSrc(k)}>${l}</button>`)}</div>
       </div>
       <div class="rows">
-        ${rows.map((m) => html`<div key=${m.id} class="row ${cur?.id === m.id ? 'on' : ''}" onClick=${() => go('monster', m.id)}>
-          <div class="rname">${m.name} ${m.source !== 'SRD' ? html`<span class="src mine">Mine</span>` : ''}</div>
-          <div class="rsub">CR ${m.cr || '—'} · ${m.type || '—'}</div></div>`)}
+        ${rows.map((m) => html`<div key=${m.id} class="row withbadge ${cur?.id === m.id ? 'on' : ''}" onClick=${() => go('monster', m.id)}>
+          <${Badge} type="monster" e=${m} />
+          <div class="rtext"><div class="rname">${m.name} ${m.source !== 'SRD' ? html`<span class="src mine">Mine</span>` : ''}</div>
+          <div class="rsub">CR ${m.cr || '—'} · ${m.type || '—'}</div></div></div>`)}
         ${!rows.length ? html`<${Empty}>Nothing in the library matches.
           ${q.trim() ? html`<div class="gapadd"><button class="primary" onClick=${() => { newHomebrew(q.trim()); setQ(''); }}>+ Add “${q.trim()}” as a homebrew monster</button>
             <div class="muted">The built-in library is SRD 5.2 only. If it's from one of your books, add your own version.</div></div>` : ''}<//>` : ''}

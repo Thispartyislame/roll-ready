@@ -96,6 +96,8 @@ shortcuts or behaviour change.
   deleting a campaign, deleting a recording file, and restoring a backup.
 - Colours are tokens only (`renderer/styles.css`, `renderer/player.css`), defined for dark and
   `:root[data-theme="light"]`. `js/theme.js` sets `data-theme` before the app loads.
+- Icons come from `renderer/js/icons.js` (`<Icon n="…" />`, one stroke set; no emoji as icons). Each kind
+  of entry has a tone and a `<Badge>` (picture or initials); see DESIGN.md "Icons, kinds of entry, and depth".
 
 ## Still to do
 

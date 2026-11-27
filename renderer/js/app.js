@@ -13,19 +13,20 @@ import { EmergencyNpc, toggleEmergency } from './npcgen.js';
 import { SoundboardScreen, BoardSync, onBoardEvent, toggleBoard } from './soundboard.js';
 import { RecButton } from './recording.js';
 import { openDemo, importCampaign } from './demo.js';
+import { Icon, KIND } from './icons.js';
 import { Timer, Palette, Shortcuts, SettingsScreen, togglePalette, toggleTimer, toggleShortcuts, newCampaign, hooks } from './tools.js';
 
 const NAV = [
   ['At the table'],
-  ['tracker', 'Initiative', '⚔'], ['lookup', 'Rules & spells', '📖'], ['session', 'Sessions & notes', '✎'], ['generators', 'Generators', '🎲'], ['soundboard', 'Soundboard', '♫'],
+  ['tracker', 'Initiative', 'swords'], ['lookup', 'Rules & spells', 'book'], ['session', 'Sessions & notes', 'quill'], ['generators', 'Generators', 'sparkle'], ['soundboard', 'Soundboard', 'music'],
   ['Campaign'],
-  ['party', 'Party', '♟'], ['npc', 'NPCs', '☺'], ['location', 'Locations', '⌂'], ['faction', 'Factions', '⚑'], ['quest', 'Quests', '❖'], ['encounter', 'Encounters', '☠'],
+  ['party', 'Party', 'party'], ['npc', 'NPCs', 'npc'], ['location', 'Locations', 'location'], ['faction', 'Factions', 'faction'], ['quest', 'Quests', 'quest'], ['encounter', 'Encounters', 'skull'],
   ['Library'],
-  ['monster', 'Monsters', '🐉'], ['settings', 'Settings & about', '⚙'],
+  ['monster', 'Monsters', 'horns'], ['settings', 'Settings & about', 'sliders'],
 ];
 
 function Welcome() {
-  return html`<div class="welcome"><h1>Roll Ready</h1><p>A prep and at-the-table helper for game masters. Name your campaign to get started.</p>
+  return html`<div class="welcome"><${Icon} n="d20" size=${56} cls="mark" /><h1>Roll Ready</h1><p>A prep and at-the-table helper for game masters. Name your campaign to get started.</p>
     <input placeholder="Campaign name, then Enter" onKeyDown=${(e) => { if (e.key === 'Enter' && e.target.value.trim()) newCampaign(e.target.value.trim()); }} ref=${(el) => el && el.focus()} />
     <p class="muted">or</p>
     <button onClick=${openDemo} title="A small sample campaign with people, places, sessions and a soundboard, to see how it all fits together">Explore the demo campaign</button>
@@ -35,8 +36,8 @@ function Welcome() {
 // Bottom-of-window message. With `undo`, it carries the way back instead of a confirmation up front.
 const Toast = () => (S.toast ? html`<div class="toast" role="status"><span>${S.toast.msg}</span>
   ${S.toast.undo ? html`<button onClick=${() => { const u = S.toast.undo; clearToast(); u(); }}>Undo</button>` : ''}</div>` : '');
-const SAVE = { saving: 'Saving…', saved: '✓ All changes saved', failed: '⚠ Last change wasn\'t saved' };
-const THEMES = { auto: ['◐', 'Theme: system'], dark: ['☾', 'Theme: dark'], light: ['☀', 'Theme: light'] };
+const SAVE = { saving: 'Saving…', saved: 'All changes saved', failed: 'Last change wasn\'t saved' };
+const THEMES = { auto: ['contrast', 'Theme: system'], dark: ['moon', 'Theme: dark'], light: ['sun', 'Theme: light'] };
 const nextTheme = () => setTheme({ auto: 'dark', dark: 'light', light: 'auto' }[themeChoice()] || 'auto');
 
 const togglePlayer = () => (S.player?.open ? call('playerClose') : popOutPlayer());
@@ -83,26 +84,26 @@ function App() {
       <select class="camp" value=${S.cid} onChange=${(e) => openCampaign(Number(e.target.value))} title="Switch campaign">
         ${S.campaigns.map((c) => html`<option value=${c.id}>${c.name || '(unnamed campaign)'}</option>`)}
       </select>
-      ${NAV.map(([k, l, icon]) => (l ? html`<a class=${r.screen === k ? 'on' : ''} onClick=${() => go(k, k === r.screen ? r.id : lastOn(k) ?? (k === 'session' ? act?.id ?? null : null))}>
-        <i>${icon}</i><span>${l}</span><em>${count(k)}</em></a>` : html`<h5>${k}</h5>`))}
+      ${NAV.map(([k, l, icon]) => (l ? html`<a class="${r.screen === k ? 'on' : ''} ${KIND[k] ? 't-' + KIND[k].tone : ''}" onClick=${() => go(k, k === r.screen ? r.id : lastOn(k) ?? (k === 'session' ? act?.id ?? null : null))}>
+        <i><${Icon} n=${icon} /></i><span>${l}</span><em>${count(k)}</em></a>` : html`<h5>${k}</h5>`))}
       <span class="spacer"></span>
       <div class="navfoot">
-        <a class="navhelp" onClick=${nextTheme} title="Switch between following the system, dark and light"><i>${THEMES[themeChoice()][0]}</i><span>${THEMES[themeChoice()][1]}</span></a>
-        <a class="navhelp" onClick=${() => toggleShortcuts(true)}><i>?</i><span>Shortcuts</span></a>
-        <div class="savestate ${saveState()}" title="Everything saves by itself as you type">${SAVE[saveState()]}</div>
+        <a class="navhelp" onClick=${nextTheme} title="Switch between following the system, dark and light"><i><${Icon} n=${THEMES[themeChoice()][0]} size=${16} /></i><span>${THEMES[themeChoice()][1]}</span></a>
+        <a class="navhelp" onClick=${() => toggleShortcuts(true)}><i><${Icon} n="help" size=${16} /></i><span>Shortcuts</span></a>
+        <div class="savestate ${saveState()}" title="Everything saves by itself as you type">${saveState() === 'saved' ? html`<${Icon} n="check" size=${13} />` : ''}${SAVE[saveState()]}</div>
       </div>
     </nav>
     <main>
       <header>
-        <button class="jump" onClick=${togglePalette} title="Jump to anything or run an action (Ctrl+K)">🔍 <kbd>Ctrl K</kbd></button>
+        <button class="jump" onClick=${togglePalette} title="Jump to anything or run an action (Ctrl+K)"><${Icon} n="search" size=${16} /><span>Search</span><kbd>Ctrl K</kbd></button>
         ${act ? html`<div class="quick"><span class="live" title=${label(act)}>LIVE</span><${NoteInput} sessionId=${act.id} inputRef=${noteRef} placeholder="Quick note — @ links an NPC or quest (Ctrl+J)" /></div>`
-          : html`<div class="quick"><button onClick=${startSession}>▶ Start session</button></div>`}
+          : html`<div class="quick"><button class="withico" onClick=${startSession}><${Icon} n="play" size=${15} />Start session</button></div>`}
         <${RecButton} />
         <${QuickRoll} inputRef=${rollRef} />
-        <button onClick=${() => toggleDice()} title="Dice roller and roll history (Ctrl+D)">🎲</button>
+        <button class="icobtn" onClick=${() => toggleDice()} title="Dice roller and roll history (Ctrl+D)" aria-label="Dice roller"><${Icon} n="d20" /></button>
         <${Timers} combatants=${order(tracker())} />
         <${Timer} />
-        <button class="enpcbtn" onClick=${() => toggleEmergency(true)} title="Emergency NPC: a named, playable character right now (Ctrl+N)">⚡ NPC</button>
+        <button class="enpcbtn" onClick=${() => toggleEmergency(true)} title="Emergency NPC: a named, playable character right now (Ctrl+N)"><${Icon} n="bolt" size=${16} />NPC</button>
       </header>
       <div class="screen">${screen}</div>
     </main>

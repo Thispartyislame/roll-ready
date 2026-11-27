@@ -1,5 +1,6 @@
 // Always-available tools: stopwatch, command palette, shortcut reference, and the settings screen.
 import { html, useState, useEffect, useLayoutEffect, useRef, S, notify, call, create, edit, del, open, go, openCampaign, label, tagsOf, nameScore, toast, TIERS, themeChoice, setTheme, flushSaves } from './lib.js';
+import { Icon } from './icons.js';
 import { isRecording, toggleRecording } from './recording.js';
 import { openDemo, demoCampaign, importCampaign } from './demo.js';
 import { Bound, Field } from './components.js';
@@ -24,10 +25,10 @@ export function Timer() {
   useEffect(() => { const i = setInterval(() => tm.running && tick((n) => n + 1), 250); return () => clearInterval(i); }, []);
   const s = Math.floor(elapsed() / 1000);
   const mm = String(Math.floor(s / 60)).padStart(2, '0'); const ss = String(s % 60).padStart(2, '0');
-  return html`<div class="timer ${tm.running ? 'run' : ''}" title="Stopwatch (Ctrl+T starts and pauses). For countdowns, use ⏳ Timers.">
+  return html`<div class="timer ${tm.running ? 'run' : ''}" title="Stopwatch (Ctrl+T starts and pauses). For countdowns, use Timers.">
     <span class="tdisp">${mm}:${ss}</span>
-    <button onClick=${toggleTimer} title=${tm.running ? 'Pause' : 'Start'}>${tm.running ? '❚❚' : '▶'}</button>
-    <button onClick=${() => { tm.running = false; tm.banked = 0; notify(); }} title="Reset">↺</button>
+    <button onClick=${toggleTimer} title=${tm.running ? 'Pause' : 'Start'} aria-label=${tm.running ? 'Pause' : 'Start'}><${Icon} n=${tm.running ? 'pause' : 'play'} size=${15} /></button>
+    <button onClick=${() => { tm.running = false; tm.banked = 0; notify(); }} title="Reset" aria-label="Reset"><${Icon} n="reset" size=${15} /></button>
   </div>`;
 }
 

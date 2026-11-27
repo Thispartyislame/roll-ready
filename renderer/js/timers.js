@@ -1,6 +1,7 @@
 // Named countdown timers. Any number can run at once; each counts either real seconds or combat rounds.
 // Round timers tick when the initiative tracker moves to a new round. Expired timers are flagged, never removed silently.
 import { html, useState, useEffect, useRef, S, notify, create, edit, del, toast } from './lib.js';
+import { Icon } from './icons.js';
 
 export const timeLeft = (t) => (t.unit === 'seconds' && t.running ? Math.max(0, t.remaining - (Date.now() - t.started_at) / 1000) : Math.max(0, t.remaining));
 export const expired = (t) => timeLeft(t) <= 0;
@@ -97,7 +98,7 @@ export function Timers({ combatants }) {
   };
   const onKey = (e) => { if (e.key === 'Enter') add(); else if (e.key === 'Escape') toggleTimers(false); };
   return html`<div class="timers">
-    <button class=${anyExpired ? 'alert' : ''} onClick=${() => toggleTimers()} title="Countdown timers">⏳ ${list.length || 'Timers'}</button>
+    <button class=${anyExpired ? 'alert' : ''} onClick=${() => toggleTimers()} title="Countdown timers"><${Icon} n="hourglass" size=${16} />${list.length || 'Timers'}</button>
     ${ui.open ? html`<div class="timerpanel">
       <div class="tpadd">
         <input ref=${first} class="grow" placeholder="Label: Bless, Torch…" value=${f.label} onInput=${(e) => setF({ ...f, label: e.target.value })} onKeyDown=${onKey} />

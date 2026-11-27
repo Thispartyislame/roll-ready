@@ -13,7 +13,7 @@ No D&D or Wizards branding, iconography or trade dress.
 
 ## Typography (no external fonts; system stacks only)
 
-- **Headings:** `Georgia, "Iowan Old Style", serif`, weight 600.
+- **Headings:** `Georgia, "Iowan Old Style", serif`, weight 600. Also used for the initials on badges.
 - **UI and body:** `"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`,
   base 14px.
 - **Numbers and dice:** `ui-monospace, Consolas, monospace` with
@@ -73,6 +73,30 @@ Rules:
 - Everything in the tracker works by keyboard; shortcuts are shown with `<kbd>` and listed in the
   `?` overlay.
 - Respect `prefers-reduced-motion` (motion should be minimal anyway).
+
+## Icons, kinds of entry, and depth (the "richer, same rules" pass)
+
+- **Icons** come from `renderer/js/icons.js` only: one hand-drawn set on a 24px grid, 1.75px round
+  strokes in `currentColor`. Use `<Icon n="…" />`; don't use emoji or text symbols as icons.
+- **Each kind of entry has a tone**, from the existing status colours, used for its sidebar icon,
+  its badge and its link chips: NPCs and party blue (`--blue`), locations green (`--good`), factions
+  violet, quests orange, encounters and monsters red (`--bad`). `KIND` in `icons.js` is the map;
+  CSS sets `--tone`, `--tone-bg`, `--tone-fg` from a `t-*` class.
+- **Badges** (`<Badge>`): an entry's picture if it has one, otherwise its initials as a serif
+  monogram in its tone. 32px in lists, 48px beside the title.
+- **Depth:** the sidebar sits on its own deeper layer (`--nav`); raised things (combatant rows, pins,
+  sound buttons, panels) share one soft shadow (`--raise`, always offset and blurred) and a 1px top
+  highlight (`--sheen`); floating panels and dialogs use `--shadow`. The header casts a shadow over
+  the content.
+- **Selection is a fill, not a stripe:** the current screen and the selected list row use the
+  gold tint (`--accent-bg2` / `--accent-bg`) with a 1px `--accent-line` ring. No coloured side
+  borders thicker than 1px on rows, cards, callouts or banners.
+- **Section headings** get a hairline that fades from rust (`--accent2`) into `--line`, like the
+  rules in a printed stat block. Entry titles are 26px serif.
+- **The active turn** is the most raised thing in the tracker: gold ring, gold-tinted shadow, and
+  its initiative number on solid gold.
+- **Motion:** colour and shadow transitions of 120–200 ms on hover and selection, and the message
+  at the bottom rises into place. Nothing else moves.
 
 ## Layout and density
 
