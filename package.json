@@ -23,17 +23,28 @@
       "preload.js",
       "preload-player.js",
       "preload-board.js",
+      "preload-dice.js",
+      "build/icon.png",
       "src/**",
       "data/**",
       "renderer/**",
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Roll Ready"
     },
     "mac": {
       "target": "dmg",
       "category": "public.app-category.utilities",
+      "icon": "build/icon.png",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Roll Ready records session audio when you press Record."
       }

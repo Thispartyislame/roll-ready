@@ -6,13 +6,13 @@ import { TrackerScreen, popOutPlayer } from './tracker.js';
 import { tracker, order, pushPublic } from './combat.js';
 import { MonsterScreen } from './monsters.js';
 import { LookupScreen } from './lookup.js';
-import { Dice, QuickRoll, toggleDice } from './dice.js';
+import { Dice, DiceSync, onDiceEvent, QuickRoll, toggleDice } from './dice.js';
 import { Timers } from './timers.js';
 import { GeneratorsScreen } from './generators.js';
 import { EmergencyNpc, toggleEmergency } from './npcgen.js';
 import { SoundboardScreen, BoardSync, onBoardEvent, toggleBoard } from './soundboard.js';
 import { RecButton } from './recording.js';
-import { openDemo } from './demo.js';
+import { openDemo, importCampaign } from './demo.js';
 import { Timer, Palette, Shortcuts, SettingsScreen, togglePalette, toggleTimer, toggleShortcuts, newCampaign, hooks } from './tools.js';
 
 const NAV = [
@@ -28,7 +28,8 @@ function Welcome() {
   return html`<div class="welcome"><h1>Roll Ready</h1><p>A prep and at-the-table helper for game masters. Name your campaign to get started.</p>
     <input placeholder="Campaign name, then Enter" onKeyDown=${(e) => { if (e.key === 'Enter' && e.target.value.trim()) newCampaign(e.target.value.trim()); }} ref=${(el) => el && el.focus()} />
     <p class="muted">or</p>
-    <button onClick=${openDemo} title="A small sample campaign with people, places, sessions and a soundboard, to see how it all fits together">Explore the demo campaign</button></div>`;
+    <button onClick=${openDemo} title="A small sample campaign with people, places, sessions and a soundboard, to see how it all fits together">Explore the demo campaign</button>
+    <button class="ghost" onClick=${importCampaign} title="Add a campaign from a campaign file (.json)">Import a campaign file…</button></div>`;
 }
 
 // Bottom-of-window message. With `undo`, it carries the way back instead of a confirmation up front.
@@ -105,7 +106,7 @@ function App() {
       </header>
       <div class="screen">${screen}</div>
     </main>
-    <${Dice} /><${Palette} /><${EmergencyNpc} /><${Shortcuts} /><${BoardSync} />
+    <${Dice} /><${Palette} /><${EmergencyNpc} /><${Shortcuts} /><${BoardSync} /><${DiceSync} />
     <${Toast} />
   </div>`;
 }
@@ -114,6 +115,7 @@ function App() {
 S.player = { open: false, theme: 'auto' };
 window.dm.onPlayerStatus((status) => { S.player = status; notify(); });
 window.dm.onBoardEvent(onBoardEvent);
+window.dm.onDiceEvent(onDiceEvent);
 
 render(html`<${App} />`, document.getElementById('root'));
 // If loading ever fails, say so on screen instead of leaving an empty window.

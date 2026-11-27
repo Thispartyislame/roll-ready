@@ -1,0 +1,2 @@
+*.vbs text eol=crlf
+*.command text eol=lf

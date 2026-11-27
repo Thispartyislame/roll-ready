@@ -13,7 +13,9 @@ monsters come from the open SRD 5.2.
 ## Contents
 
 - [Getting started](#getting-started)
+  - [Opening Roll Ready without a terminal](#opening-roll-ready-without-a-terminal)
   - [The demo campaign](#the-demo-campaign)
+  - [Importing a campaign file](#importing-a-campaign-file)
 - [Finding your way around](#finding-your-way-around)
 - [Prep: your campaign world](#prep-your-campaign-world)
   - [NPCs, locations, factions and quests](#npcs-locations-factions-and-quests)
@@ -46,6 +48,17 @@ The first time you open Roll Ready, type a name for your campaign and press **En
 
 ![The welcome screen asks for a campaign name, or offers the demo campaign](images/welcome.png)
 
+### Opening Roll Ready without a terminal
+
+- **If you installed it** with the Windows installer or the Mac .dmg, open it like any other app:
+  the Windows installer puts a **Roll Ready** icon on your desktop and in the Start menu; on a Mac
+  it's in Applications (drag it to the Dock to keep it there).
+- **If you run it from the downloaded folder** (`npm install` once, then `npm start`), you can skip
+  the terminal from then on. On Windows, double-click **Make desktop shortcut.vbs** in the Roll
+  Ready folder; it puts a Roll Ready icon on your desktop that opens the app directly. Right-click
+  the icon to pin it to Start or the taskbar. On a Mac, double-click **Make desktop shortcut
+  (Mac).command** for the same thing. If you move the Roll Ready folder, make the shortcut again.
+
 ### The demo campaign
 
 **Demo: The Saltwind Coast** is a small sample campaign that shows how everything fits together.
@@ -68,6 +81,24 @@ The demo is added **alongside** your own campaigns and never changes them. Switc
 campaigns with the drop-down at the top of the sidebar. Add or reopen it at any time from
 **Settings → Campaign** or the command palette, and delete it in **Settings → Campaign** when you're
 done. Its sounds, map and content were made for Roll Ready.
+
+### Importing a campaign file
+
+A campaign file (`.json`) holds a whole campaign: locations, factions, NPCs, quests, the party,
+encounters, sessions with their notes, and campaign notes. Use one to bring in a campaign kept
+somewhere else, or one another GM has shared.
+
+Choose **Import a campaign file…** on the welcome screen, in **Settings → Campaign**, or from the
+command palette. The campaign is added **alongside** your own, under its own name (with "(2)" added
+if you already have one called that), and nothing you have is changed. A message says how much
+came in.
+
+A campaign file carries text only: pictures and soundboard sounds aren't included, and the message
+says if any were left out. Notes in a campaign file may have no time, and sessions may have no date;
+add them afterwards if you like. Monsters are matched to stat blocks by name.
+
+The format is the one the demo campaign uses: see `data/demo/demo.json` in the Roll Ready folder for
+a complete example.
 
 ### A good first ten minutes
 
@@ -308,8 +339,13 @@ The player view also shows [pictures](#showing-pictures-to-the-players) and soun
 - **Quick roll:** press **Ctrl+E**, type a roll, press **Enter**. The total appears beside the box;
   hover over it for the details.
 - **Click to roll:** any attack bonus, damage roll, ability or save in a stat block.
-- **Dice roller (Ctrl+D):** a window you can drag anywhere, with a box for typing rolls, a builder
-  (dice, modifier, repeat, advantage or disadvantage) and the history of your rolls.
+- **Dice roller (Ctrl+D):** a panel you can drag anywhere in the window, with a box for typing
+  rolls, a builder (dice, modifier, repeat, advantage or disadvantage) and the history of your rolls.
+- **Pop-out dice roller:** press **⧉ Pop out** on the roller (or use the command palette) to move it
+  into a window of its own, which you can drag onto a second screen and resize. It stays on top of
+  other windows, reopens where you left it, and shares the same history: a roll made there appears
+  in the main window too, and **→ notes** still logs it to the live session. **Ctrl+D** in the main
+  window brings it to the front; **Ctrl+D** in the pop-out, or its close button, puts it away.
 
 ![The dice roller showing each die and the history](images/dice.png)
 
@@ -602,8 +638,8 @@ Use **↑** **↓** and **Enter**, or click. **Esc** closes it.
 **Settings & about** holds:
 
 - **Campaign:** the name, the rules system (free text, so 2014-rules campaigns can live alongside),
-  and campaign notes. Create a new campaign, add or open the
-  [demo campaign](#the-demo-campaign), or delete this one here.
+  and campaign notes. Create a new campaign, [import a campaign file](#importing-a-campaign-file),
+  add or open the [demo campaign](#the-demo-campaign), or delete this one here.
 - **Appearance:** follow your system, dark or light. The player view has its own theme setting.
 - **Conditions:** the list used in the tracker. Rename, add or remove conditions, mark one as
   having levels (like Exhaustion), and edit its rules text, if your table plays differently.
@@ -723,6 +759,12 @@ Windows in Settings → Privacy & security → Microphone.
 
 **I deleted something by mistake.** Click **Undo** in the message at the bottom of the window. If
 it has gone, restore from your most recent backup.
+
+**I have to open a terminal every time to start it.** See
+[Opening Roll Ready without a terminal](#opening-roll-ready-without-a-terminal).
+
+**The dice roller won't go onto my other screen.** The roller inside the main window stays inside
+it; press **⧉ Pop out** on it to give it its own window, then drag that anywhere.
 
 **Windows or macOS warns about the app the first time.** The installers aren't signed yet. On
 Windows choose **More info → Run anyway**; on macOS right-click the app and choose **Open**.

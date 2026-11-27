@@ -1,9 +1,9 @@
 // Always-available tools: stopwatch, command palette, shortcut reference, and the settings screen.
 import { html, useState, useEffect, useLayoutEffect, useRef, S, notify, call, create, edit, del, open, go, openCampaign, label, tagsOf, nameScore, toast, TIERS, themeChoice, setTheme, flushSaves } from './lib.js';
 import { isRecording, toggleRecording } from './recording.js';
-import { openDemo, demoCampaign } from './demo.js';
+import { openDemo, demoCampaign, importCampaign } from './demo.js';
 import { Bound, Field } from './components.js';
-import { roll, isDice, toggleDice } from './dice.js';
+import { roll, isDice, toggleDice, popOutDice } from './dice.js';
 import { toggleTimers } from './timers.js';
 import { step, tracker, order, addEncounter } from './combat.js';
 import { popOutPlayer } from './tracker.js';
@@ -44,6 +44,7 @@ function actions() {
     { name: 'Previous turn', hint: '←, in the tracker', words: 'initiative back', run: () => { step(-1); toast(whoseTurn()); } },
     { name: 'Roll dice', hint: 'Ctrl+E — or type a roll here, like 2d6+3', words: 'quick roll', run: () => hooks.quickRoll() },
     { name: 'Open the dice roller and history', hint: 'Ctrl+D', words: 'roll log', run: () => toggleDice(true) },
+    { name: S.player?.dice ? 'Close the pop-out dice roller' : 'Pop out the dice roller', hint: 'its own window, for another screen', words: 'dice roll window second monitor', run: () => (S.player?.dice ? call('diceClose') : popOutDice()) },
     { name: 'Start a timer', hint: 'countdown in rounds or minutes', words: 'countdown new timer', run: () => toggleTimers(true) },
     { name: 'Start or pause the stopwatch', hint: 'Ctrl+T', words: 'timer', run: toggleTimer },
     { name: 'New note', hint: 'Ctrl+J', words: 'write session log', run: async () => { if (!activeSession()) await startSession(); hooks.note(); } },
@@ -55,6 +56,7 @@ function actions() {
     { name: 'Back up everything', hint: '', words: 'backup save export zip', run: backup },
     { name: 'Stop all sounds', hint: '', words: 'soundboard silence picture video', run: stopAll },
     { name: demoCampaign() ? 'Open the demo campaign' : 'Add the demo campaign', hint: 'a sample campaign to explore', words: 'example sample tutorial saltwind', run: openDemo },
+    { name: 'Import a campaign file', hint: 'adds it alongside your campaigns', words: 'open load json notion wiki', run: importCampaign },
     { name: 'Start a new session', hint: '', words: 'begin', run: startSession },
     { name: 'Switch theme: ' + (window.rrTheme.resolved() === 'light' ? 'dark' : 'light'), hint: '', words: 'appearance mode night day', run: () => setTheme(window.rrTheme.resolved() === 'light' ? 'dark' : 'light') },
     { name: 'Keyboard shortcuts', hint: '?', words: 'help keys reference', run: () => toggleShortcuts(true) },
@@ -219,6 +221,7 @@ export function SettingsScreen() {
       </div>
       <div class="rowbtns">
         <input placeholder="+ New campaign — type a name, press Enter" onKeyDown=${(e) => { if (e.key === 'Enter' && e.target.value.trim()) { newCampaign(e.target.value.trim()); e.target.value = ''; } }} />
+        <button onClick=${importCampaign} title="Add a campaign from a campaign file (.json), alongside yours">Import a campaign file…</button>
         <button onClick=${openDemo} title="A small sample campaign to explore, added alongside yours">${demoCampaign() ? 'Open the demo campaign' : 'Add the demo campaign'}</button>
         <button class="danger ghost" onClick=${() => del('campaign', c)}>Delete this campaign…</button>
       </div>` : ''}

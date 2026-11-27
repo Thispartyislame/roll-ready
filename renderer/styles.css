@@ -366,3 +366,12 @@ table.enc td.muted, td.qty input, .qtyin, table.thresholds input { font-family: 
 .picture.compact { margin-bottom: 12px; } .picture.compact img { max-width: 120px; max-height: 84px; } .form > .picture { margin-bottom: 14px; }
 .recbtn { font-variant-numeric: tabular-nums; } .recbtn.on { border-color: var(--bad); color: var(--bad-fg); background: var(--bad-bg); font-weight: 700; }
 .recrow { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--hair); } .recname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- dice pop-out window (dice.html): the roller panel fills the window */
+body.dicewin { overflow: hidden; }
+body.dicewin #root { height: 100vh; display: flex; flex-direction: column; }
+body.dicewin .dbody { flex: 1; min-height: 0; }
+body.dicewin .dlog { max-height: none; flex: 1 0 120px; }
+body.dicewin .seg { display: flex; } body.dicewin .seg button { flex: 1; }
+.dhandle .popout { padding: 2px 8px; font-size: 12px; }
+.derr { color: var(--bad-fg); font-size: 12.5px; }

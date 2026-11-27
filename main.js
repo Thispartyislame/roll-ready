@@ -10,6 +10,8 @@ let win;            // the GM window
 let player = null;  // the player-facing window (optional, local only)
 let board = null;   // the soundboard pop-out (optional): a remote control for the GM window
 let boardState = { buttons: [], playing: [], theme: 'dark' };
+let diceWin = null;   // the dice roller pop-out (optional): like the board, a remote for the GM window
+let diceState = { log: [], live: false, theme: 'dark', builderOpen: true };
 let mediaDir;       // soundboard files and attached pictures, copied in
 let recDir;         // session recordings
 let dbFile;
@@ -106,6 +108,18 @@ async function backupSave() {
   store.kvSet('lastBackup', { at: t.toISOString(), file: r.filePath });
   return { ...out, file: r.filePath };
 }
+// A campaign file (.json, the same shape as data/demo/demo.json) chosen by the GM. Only the parsed
+// data goes back to the page, which adds it as a new campaign; nothing here touches the database.
+async function campaignFileOpen() {
+  const r = await dialog.showOpenDialog(win, { title: 'Import a campaign file', properties: ['openFile'], filters: [{ name: 'Campaign file', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  if (fs.statSync(r.filePaths[0]).size > 50 * 1024 * 1024) throw new Error('That file is too large to be a campaign file.');
+  let d;
+  try { d = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch { throw new Error('That file isn\'t a campaign file (it isn\'t valid JSON).'); }
+  if (!d || typeof d !== 'object' || !d.campaign || typeof d.campaign.name !== 'string') throw new Error('That file isn\'t a campaign file (it has no campaign name).');
+  return d;
+}
+
 async function backupRestore() {
   const r = await dialog.showOpenDialog(win, { title: 'Restore from a backup', properties: ['openFile'], filters: [{ name: 'Roll Ready backup', extensions: ['zip'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
@@ -128,7 +142,7 @@ async function backupRestore() {
       if (n === 'roll-ready.sqlite') zip.extract(n, path.join(stage, 'db.sqlite'));
       else if (m && m[2] !== '.' && m[2] !== '..') zip.extract(n, path.join(stage, m[1], m[2]));
     }
-    if (player) player.close(); if (board) board.close();
+    if (player) player.close(); if (board) board.close(); if (diceWin) diceWin.close();
     store.close();
     for (const ext of ['', '-wal', '-shm']) fs.rmSync(dbFile + ext, { force: true });
     fs.renameSync(path.join(stage, 'db.sqlite'), dbFile);
@@ -163,18 +177,41 @@ function boardOpen() {
   return true;
 }
 
+// ---------------------------------------------------------------- dice pop-out
+// The dice roller in its own window, so it can sit on another screen. Like the board it holds no
+// data: it shows the roll history the GM window sends and asks the GM window to roll.
+function diceOpen() {
+  if (diceWin) { diceWin.show(); diceWin.focus(); return true; }
+  const saved = store.kvGet('diceWindow');
+  const home = saved && screen.getAllDisplays().find((d) => overlaps(saved, d));
+  const p = screen.getPrimaryDisplay().workArea;
+  const bounds = home ? saved : { width: 420, height: 640, x: p.x + p.width - 460, y: p.y + 80 };
+  diceWin = new BrowserWindow({
+    ...bounds, minWidth: 300, minHeight: 260, title: 'Roll Ready — Dice', autoHideMenuBar: true, alwaysOnTop: true, fullscreenable: false,
+    backgroundColor: diceState.theme === 'light' ? '#f6f2e8' : '#15171c',
+    webPreferences: { preload: path.join(__dirname, 'preload-dice.js'), contextIsolation: true, nodeIntegration: false },
+  });
+  diceWin.removeMenu();
+  diceWin.loadFile(path.join(__dirname, 'renderer', 'dice.html'));
+  diceWin.on('close', () => store.kvSet('diceWindow', diceWin.getBounds()));
+  diceWin.on('closed', () => { diceWin = null; tellGm(); });
+  tellGm();
+  return true;
+}
+
 // ---------------------------------------------------------------- GM window
 function createWindow() {
   const bounds = store.kvGet('windowBounds') || { width: 1440, height: 900 };
   win = new BrowserWindow({
     ...bounds, minWidth: 1000, minHeight: 640, backgroundColor: nativeTheme.shouldUseDarkColors ? '#15171c' : '#f6f2e8', title: 'Roll Ready', autoHideMenuBar: true,
+    icon: path.join(__dirname, 'build', 'icon.png'),   // installed builds use the icon baked into the app; this covers running from source
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   // F12 opens the developer tools, for diagnosing problems.
   win.webContents.on('before-input-event', (_e, input) => { if (input.type === 'keyDown' && input.key === 'F12') win.webContents.toggleDevTools(); });
   win.on('close', () => { if (!win.isMaximized() && !win.isFullScreen()) store.kvSet('windowBounds', win.getBounds()); });
-  win.on('closed', () => { win = null; if (player) player.close(); if (board) board.close(); });
+  win.on('closed', () => { win = null; if (player) player.close(); if (board) board.close(); if (diceWin) diceWin.close(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
 }
 
@@ -189,7 +226,7 @@ const centeredOn = (d) => {
 };
 const overlaps = (b, d) => b.x < d.bounds.x + d.bounds.width - 80 && b.x + b.width > d.bounds.x + 80 && b.y < d.bounds.y + d.bounds.height - 80 && b.y + b.height > d.bounds.y;
 
-function tellGm() { if (win) win.webContents.send('player:status', { open: !!player, theme: publicState.theme, board: !!board }); }
+function tellGm() { if (win) win.webContents.send('player:status', { open: !!player, theme: publicState.theme, board: !!board, dice: !!diceWin }); }
 
 function playerOpen(displayId) {
   const all = screen.getAllDisplays();
@@ -269,13 +306,14 @@ app.whenReady().then(() => {
     displays: () => listDisplays(),
     playerOpen: (displayId) => playerOpen(displayId),
     playerClose: () => { if (player) player.close(); return true; },
-    playerStatus: () => ({ open: !!player, theme: publicState.theme, board: !!board }),
+    playerStatus: () => ({ open: !!player, theme: publicState.theme, board: !!board, dice: !!diceWin }),
     // A picture or clip the GM chose to show the table (or null to take it down). Like the tracker
     // state, the player window only ever receives what the GM window sends here.
     playerMedia: (media) => { if (player) player.webContents.send('player:media', media); return !!player; },
     // soundboard
     mediaPick: (want) => mediaPick(want),
     // demo campaign: its description, and its bundled sounds and pictures copied in like any other media
+    campaignFileOpen: () => campaignFileOpen(),
     demoData: () => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'demo', 'demo.json'), 'utf8')),
     demoMedia: (name) => {
       const src = path.join(__dirname, 'data', 'demo', path.basename(String(name)));
@@ -297,6 +335,9 @@ app.whenReady().then(() => {
     backupRestore: () => backupRestore(),
     boardOpen: () => boardOpen(),
     boardClose: () => { if (board) board.close(); return true; },
+    diceOpen: () => diceOpen(),
+    diceClose: () => { if (diceWin) diceWin.close(); return true; },
+    dicePush: (state) => { diceState = state; if (diceWin) diceWin.webContents.send('dice:state', diceState); return true; },
     boardPush: (state) => { boardState = state; if (board) board.webContents.send('board:state', boardState); return true; },
     playerTheme: (theme) => setTheme(theme),
     // The GM window sends an already-sanitized snapshot; it is the only thing the player window ever receives.
@@ -314,6 +355,15 @@ app.whenReady().then(() => {
   ipcMain.on('player:mediaEnded', (e, token) => { if (player && e.sender === player.webContents && win) win.webContents.send('board:event', { type: 'ended', token }); });
   // The soundboard window's whole vocabulary: read the button list, press a button, stop everything, ask to edit.
   ipcMain.handle('board:get', () => boardState);
+  // The dice window's whole vocabulary: read the history, roll, log a roll to the notes, clear, fold the builder.
+  ipcMain.handle('dice:get', () => diceState);
+  ipcMain.on('dice:cmd', (e, cmd) => {
+    if (!diceWin || e.sender !== diceWin.webContents || !win || !cmd) return;
+    if (cmd.type === 'roll') win.webContents.send('dice:event', { type: 'roll', expr: String(cmd.expr || '').slice(0, 200), times: Number(cmd.times) || 1 });
+    else if (cmd.type === 'notes') win.webContents.send('dice:event', { type: 'notes', at: String(cmd.at || '') });
+    else if (cmd.type === 'clear') win.webContents.send('dice:event', { type: 'clear' });
+    else if (cmd.type === 'builder') win.webContents.send('dice:event', { type: 'builder', open: !!cmd.open });
+  });
   ipcMain.on('board:cmd', (e, cmd) => {
     if (!board || e.sender !== board.webContents || !win) return;
     if (cmd && cmd.type === 'edit') { win.show(); win.focus(); }

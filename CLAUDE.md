@@ -61,6 +61,21 @@ bundled file into `roll-ready-media/`. When the schema or a feature changes, upd
 All its content, sounds and the map are original. Deleting the demo campaign leaves no files behind:
 the startup sweep drops pictures whose NPC, location or monster no longer exists.
 
+## Campaign files, dice pop-out, launchers
+
+- `renderer/js/demo.js` `buildCampaign(d, { media })` builds any campaign file (the demo's JSON
+  format) as a new campaign; `importCampaign()` reads one through `campaignFileOpen` in `main.js`
+  (a file dialog; only the parsed JSON reaches the page). Every field is coerced and unresolved refs
+  dropped, since the file comes from outside. Imports carry no media. When the format changes,
+  keep the demo and imports working (test: scratchpad `t10.js`).
+- The dice roller can pop out: `renderer/dice.html` + `js/dicewin.js` + `preload-dice.js` (a remote,
+  like the soundboard board: it asks the GM window to roll; `DiceSync` / `onDiceEvent` in `dice.js`).
+  `DicePanel` in `dice.js` is shared by the in-app panel and the pop-out.
+- App icon: `build/icon.png` / `build/icon.ico`. `Make desktop shortcut.vbs` (Windows) and
+  `Make desktop shortcut (Mac).command` make a desktop launcher for a source checkout; the Windows
+  installer (NSIS, assisted) makes desktop and Start menu shortcuts. New preload files must be added
+  to `build.files` in `package.json`.
+
 ## User guide
 
 `docs/USER-GUIDE.md` (screenshots in `docs/images/`, 1440×900, dark theme, demo campaign
