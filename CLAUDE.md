@@ -103,3 +103,11 @@ shortcuts or behaviour change.
 
 - Smoke-test on Windows and macOS: launch, player view on a second display, full screen, installers.
 - Confirm the XP budget table against the official SRD 5.2 PDF.
+
+## Multi-agent setup
+
+`.claude/agents/` holds the sweep team: five area hunters (`bug-hunter-main`, `-data`, `-combat`,
+`-ui`, `-media`) and a skeptical `bug-verifier` that tries to refute each finding. They only read and
+run things; fixes are made afterwards, outside the sweep. `.claude/workflows/bug-sweep.js` runs the
+whole sweep (hunters in parallel, each hunter's list handed to the verifier); start it by asking for
+"the bug-sweep workflow". When a new file or area is added, give it to one hunter's role file.
