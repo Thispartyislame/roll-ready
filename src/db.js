@@ -204,7 +204,7 @@ class Store {
       if (type === 'encounter' && Array.isArray(obj.monsters)) {
         this.run('DELETE FROM encounter_monster WHERE encounter_id = ?', id);
         const ins = this.db.prepare('INSERT INTO encounter_monster (encounter_id, monster_id, quantity, custom_name, hp_override) VALUES (?, ?, ?, ?, ?)');
-        for (const m of obj.monsters) ins.run(id, m.monster_id, Math.max(1, m.quantity | 0), m.custom_name || '', m.hp_override || null);
+        for (const m of obj.monsters) ins.run(id, m.monster_id, Math.min(99, Math.max(1, m.quantity | 0)), m.custom_name || '', m.hp_override || null);
       }
       const row = this.rowOut(type, this.get(`SELECT * FROM ${type} WHERE id = ?`, id));
       for (const field of Object.keys(def.links || {})) row[field] = Array.isArray(obj[field]) ? [...new Set(obj[field])] : [];
@@ -227,8 +227,26 @@ class Store {
     if (ENT[type].library && this.get(`SELECT source FROM ${type} WHERE id = ?`, id)?.source === 'SRD') {
       throw new Error('SRD entries are read-only.');
     }
-    this.run(`DELETE FROM ${type} WHERE id = ?`, id);
-    return true;
+    // Row ids can be reused after a delete, so anything that points at this row from outside the
+    // foreign keys (kv entries, scene member lists) goes with it, or a new entry would inherit it.
+    return this.tx(() => {
+      const kv = [];
+      const pics = type === 'campaign'
+        ? ['npc', 'location'].flatMap((t) => this.all(`SELECT id FROM ${t} WHERE campaign_id = ?`, id).map((r) => `img:${t}:${r.id}`))
+        : ['npc', 'location', 'monster'].includes(type) ? [`img:${type}:${id}`] : [];
+      kv.push(...pics);
+      if (type === 'campaign') kv.push(...['tracker', 'pins', 'activeSession'].map((k) => `${k}:${id}`));
+      if (type === 'sound_button') {
+        const own = this.get('SELECT campaign_id FROM sound_button WHERE id = ?', id);
+        if (own) for (const b of this.all("SELECT id, members FROM sound_button WHERE campaign_id = ? AND channel = 'scene'", own.campaign_id)) {
+          const m = JSON.parse(b.members || '[]');
+          if (Array.isArray(m) && m.includes(id)) this.run('UPDATE sound_button SET members = ? WHERE id = ?', JSON.stringify(m.filter((x) => x !== id)), b.id);
+        }
+      }
+      for (const k of kv) this.run('DELETE FROM kv WHERE key = ?', k);
+      this.run(`DELETE FROM ${type} WHERE id = ?`, id);
+      return { kv };
+    });
   }
 
   kvGet(key) { const r = this.get('SELECT value FROM kv WHERE key = ?', key); return r ? JSON.parse(r.value) : undefined; }

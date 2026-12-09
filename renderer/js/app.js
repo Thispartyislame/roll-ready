@@ -50,12 +50,14 @@ function App() {
   hooks.quickRoll = () => setTimeout(() => { rollRef.current?.focus(); rollRef.current?.select(); }, 30);
   const cmd = (k) => (e) => (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === k;
   const ready = S.ready && S.cid;
-  useHotkey(cmd('k'), togglePalette);
-  useHotkey(cmd('d'), () => toggleDice());
-  useHotkey(cmd('e'), () => hooks.quickRoll());
-  useHotkey(cmd('t'), toggleTimer);
-  useHotkey(cmd('i'), () => go('tracker'));
-  useHotkey(cmd('l'), () => go('lookup', null, { focus: Date.now() }));
+  // On the welcome screen (no campaign yet) these would only set state that pops up later.
+  const when = (k) => (e) => cmd(k)(e) && ready;
+  useHotkey(when('k'), togglePalette);
+  useHotkey(when('d'), () => toggleDice());
+  useHotkey(when('e'), () => hooks.quickRoll());
+  useHotkey(when('t'), toggleTimer);
+  useHotkey(when('i'), () => go('tracker'));
+  useHotkey(when('l'), () => go('lookup', null, { focus: Date.now() }));
   useHotkey(cmd('j'), async () => { if (!ready) return; if (!activeSession()) await startSession(); focusNote(); });
   useHotkey((e) => cmd('n')(e) && ready, () => toggleEmergency());
   useHotkey((e) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && ready, togglePlayer);
@@ -71,7 +73,7 @@ function App() {
   const count = (k) => (k === 'tracker' ? tracker().combatants.length : k === 'party' ? S.c.party_member.length : k === 'soundboard' ? S.c.sound_button.length : S.c[k]?.length) || '';
   const screen = r.screen === 'tracker' ? html`<${TrackerScreen} />`
     : r.screen === 'lookup' ? html`<${LookupScreen} />`
-    : r.screen === 'session' ? html`<${SessionScreen} />`
+    : r.screen === 'session' ? html`<${SessionScreen} key=${S.cid} />`
     : r.screen === 'monster' ? html`<${MonsterScreen} />`
     : r.screen === 'settings' ? html`<${SettingsScreen} />`
     : r.screen === 'party' ? html`<${PartyScreen} />`

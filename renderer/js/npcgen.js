@@ -3,7 +3,7 @@
 //
 // The result is a plain object of named fields (see FIELDS). A different source — Phase 3 may add
 // an AI-written one — only has to return the same shape from generateNpc().
-import { html, useState, useEffect, S, notify, setKv, create, go, toast, label } from './lib.js';
+import { html, useState, useEffect, S, notify, setKv, create, go, toast, label, tokenName, byId } from './lib.js';
 import { Select } from './components.js';
 import { rollTable, appendNote } from './generators.js';
 
@@ -83,7 +83,7 @@ async function saveNpc(n, locationId, factionId) {
     personality: [n.mannerism, nameOf(attitudes(), n.attitude) && 'Attitude: ' + nameOf(attitudes(), n.attitude).toLowerCase()].filter(Boolean).join('. ') + '.',
     tags: 'emergency', location_id: locationId || null, faction_ids: factionId ? [factionId] : [],
   });
-  ui.saved[n.id] = row.id;
+  ui.saved[n.id] = row.id;     // only trusted while that NPC is in the open campaign (see savedNpc)
   toast(`${n.name} saved as an NPC, tagged “emergency”.`);
   notify();
   return row;
@@ -108,11 +108,14 @@ export function EmergencyNpc() {
   if (!ui.open) return '';
   const n = current(); const p = prefs();
   if (!n) return '';
-  const savedId = ui.saved[n.id];
+  // Picks and "saved" only count in the campaign they belong to; another campaign's ids mean nothing here.
+  const savedId = byId('npc', ui.saved[n.id]) ? ui.saved[n.id] : null;
+  const locId = byId('location', Number(loc)) ? Number(loc) : null;
+  const facId = byId('faction', Number(fac)) ? Number(fac) : null;
   const fields = FIELDS.filter(([k]) => k !== 'species' || p.species);
   const copy = () => navigator.clipboard.writeText(npcText(n)).then(() => toast('Copied.'));
   const toNotes = async () => {
-    const body = savedId ? `⚡ Met @[${n.name}](npc:${savedId}): ${npcText(n).split('\n').slice(1).join(' · ')}` : `⚡ NPC — ${npcText(n).replace(/\n/g, ' · ')}`;
+    const body = savedId ? `⚡ Met @[${tokenName(n.name)}](npc:${savedId}): ${npcText(n).split('\n').slice(1).join(' · ')}` : `⚡ NPC — ${npcText(n).replace(/\n/g, ' · ')}`;
     await appendNote(body, savedId ? [savedId] : []);
     toast('Added to the live session\'s notes.');
   };
@@ -137,9 +140,9 @@ export function EmergencyNpc() {
         </div>
         <div class="enpcsave">
           ${savedId ? html`<span>✓ Saved.</span><button onClick=${() => { toggleEmergency(false); go('npc', savedId); }}>Open ${n.name}</button>`
-            : html`<button class="primary" onClick=${() => saveNpc(n, Number(loc) || null, Number(fac) || null)}>Save as NPC</button>
-              <${Select} value=${loc} empty="No location" options=${opts('location')} onChange=${setLoc} />
-              <${Select} value=${fac} empty="No faction" options=${opts('faction')} onChange=${setFac} />`}
+            : html`<button class="primary" onClick=${() => saveNpc(n, locId, facId)}>Save as NPC</button>
+              <${Select} value=${locId ? loc : ''} empty="No location" options=${opts('location')} onChange=${setLoc} />
+              <${Select} value=${facId ? fac : ''} empty="No faction" options=${opts('faction')} onChange=${setFac} />`}
         </div>
         <div class="enpcfilters">
           <div><small>Setting</small><${Chips} value=${p.setting} options=${settings()} onPick=${(v) => setPref('setting', v)} /></div>

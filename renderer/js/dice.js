@@ -135,6 +135,9 @@ function builtExpression() {
 
 // act: { roll(expr, times), notes(entry), clear(), builderOpen, setBuilder(open) }. `live` says whether a
 // session is running, so "→ notes" can say why it won't work. `error` shows a roll that couldn't be read.
+// A number box mid-edit (emptied, or just a minus sign) is left alone; clamping it then would put a
+// value back under the cursor and turn "-2" into "0-2" or "5" into "15".
+const typing = (e) => { const v = e.target.value; return v === '' || v === '-' || e.target.validity?.badInput; };
 export function DicePanel({ log, act, live, autofocus }) {
   const [, bump] = useState(0); const [err, setErr] = useState('');
   const box = useRef();
@@ -153,14 +156,14 @@ export function DicePanel({ log, act, live, autofocus }) {
       <details class="dbuild" open=${act.builderOpen} onToggle=${(e) => { if (e.target.open !== act.builderOpen) act.setBuilder(e.target.open); }}>
         <summary>Build a roll</summary>
         ${ui.groups.map((g, i) => html`<div class="dgroup">
-          <input type="number" min="1" max="100" value=${g.qty} aria-label="How many dice" onInput=${(e) => upd(() => { g.qty = n(e.target.value, 0, 100); })} />
+          <input type="number" min="1" max="100" value=${g.qty} aria-label="How many dice" onInput=${(e) => typing(e) || upd(() => { g.qty = n(e.target.value, 0, 100); })} />
           <select value=${g.sides} aria-label="Which die" onChange=${(e) => upd(() => { g.sides = Number(e.target.value); })}>${SIDES.map((s) => html`<option value=${s}>d${s}</option>`)}</select>
           ${ui.groups.length > 1 ? html`<button class="x" title="Remove this die group" onClick=${() => upd(() => ui.groups.splice(i, 1))}>×</button>` : ''}
         </div>`)}
         <button class="ghost" onClick=${() => upd(() => ui.groups.push({ qty: 1, sides: 6 }))}>+ Add another die type</button>
         <div class="drow">
-          <label>Modifier <input type="number" value=${ui.mod} onInput=${(e) => upd(() => { ui.mod = n(e.target.value, -999, 999); })} /></label>
-          <label>Repeat <input type="number" min="1" max="50" value=${ui.reps} onInput=${(e) => upd(() => { ui.reps = n(e.target.value, 1, 50); })} /> ×</label>
+          <label>Modifier <input type="number" value=${ui.mod} onInput=${(e) => typing(e) || upd(() => { ui.mod = n(e.target.value, -999, 999); })} /></label>
+          <label>Repeat <input type="number" min="1" max="50" value=${ui.reps} onInput=${(e) => typing(e) || upd(() => { ui.reps = n(e.target.value, 1, 50); })} /> ×</label>
         </div>
         <div class="seg" title=${hasD20 ? 'Each d20 is rolled twice; the higher (advantage) or lower (disadvantage) counts' : 'Advantage and disadvantage apply to d20s — add a d20 to use them'}>
           ${[['normal', 'Normal'], ['adv', 'Advantage'], ['dis', 'Disadvantage']].map(([k, l]) => html`<button class=${ui.mode === k ? 'on' : ''} disabled=${!hasD20 && k !== 'normal'} onClick=${() => upd(() => { ui.mode = k; })}>${l}</button>`)}

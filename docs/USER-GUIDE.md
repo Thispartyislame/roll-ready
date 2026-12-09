@@ -190,7 +190,7 @@ Build a fight ahead of time, then load it into the tracker with one click.
 ![The encounter builder with total XP and a difficulty label](images/encounter.png)
 
 1. Create an encounter and give it a name.
-2. **Add a monster** searches the monster library. Set the quantity for each line.
+2. **Add a monster** searches the monster library. Set the quantity for each line (up to 99).
 3. Optionally give a line a **Name at the table** ("Dockhand" instead of "Bandit") or a fixed **HP**.
 4. Choose **Hit points: Average** to use the listed HP, or **Rolled** to roll each creature's
    hit dice when the encounter starts.
@@ -243,7 +243,7 @@ The tracker (**Ctrl+I**) is built for the middle of a fight: everything is one c
 
 - **Run encounter** from an encounter, or type an encounter name into **Add from library**.
 - **Add from library** also finds monsters and NPCs. For monsters, set how many in the small
-  number box first.
+  number box first (up to 50 at a time).
 - **Party** loads your saved party.
 - **Quick add** takes a name and optional initiative, HP and AC. Tick **PC** for player
   characters, which stay when combat ends.
@@ -485,7 +485,9 @@ Every table can be changed. **✎ Edit table** shows its entries, one per line:
   entries from it.
 - `{2d6}` rolls dice; `{2d6*10}` rolls and multiplies.
 
-Roll Ready warns you if an entry uses a table key that doesn't exist.
+Roll Ready warns you if an entry uses a table key that doesn't exist. If you change a table's
+**Key**, the change is saved when you leave the box, and every `{key}` in other tables is updated
+to the new key.
 
 Type a name in **+ New table** to make your own table. Choose whether it shows as a generator or
 is just a *parts table* used by other tables (tick **Show parts tables** to see those), and what a
@@ -765,6 +767,13 @@ it has gone, restore from your most recent backup.
 
 **The dice roller won't go onto my other screen.** The roller inside the main window stays inside
 it; press **⧉ Pop out** on it to give it its own window, then drag that anywhere.
+
+**Nothing happens when I open Roll Ready again.** Only one copy runs at a time, so opening it
+while it is already running brings the open window to the front instead. Look for it on the
+taskbar or Dock.
+
+**A restore said the backup was damaged.** Nothing was changed: your data is as it was. Try
+another backup file.
 
 **Windows or macOS warns about the app the first time.** The installers aren't signed yet. On
 Windows choose **More info → Run anyway**; on macOS right-click the app and choose **Open**.

@@ -8,6 +8,9 @@ import { Picture } from './soundboard.js';
 import { EntryView } from './lookup.js';
 import { roll, LastRoll } from './dice.js';
 import { TimerChips, timersFor, fmt, expired } from './timers.js';
+// Max HP as it was when an HP box got focus: whether one box follows the other is decided once per
+// edit, not again on every keystroke (typing 25 would otherwise lock the pair at 2).
+const hpEdit = new WeakMap();
 
 const KEYS = '1234567890abcdefghijklm';
 const condLabel = (name, v) => (S.conditions.find((x) => x.name === name)?.leveled ? `${name} ${v}` : name);
@@ -65,9 +68,11 @@ function Row({ c, active, selected, onSelect, menuOpen, setMenu, heal, endHeal }
       <input type="number" value=${c.ac ?? ''} placeholder="—" onInput=${(e) => { c.ac = num(e.target.value); touch(); }} /></label>
     <div class="hp" onClick=${(e) => e.stopPropagation()}>
       <div class="hpnums"><input type="number" value=${c.maxHp ? c.hp : ''} placeholder="—" title="Current HP"
-          onInput=${(e) => { c.hp = Math.max(0, num(e.target.value) ?? 0); if (!c.maxHp) c.maxHp = c.hp; touch(); }} />
+          onFocus=${() => hpEdit.set(c, c.maxHp)}
+          onInput=${(e) => { c.hp = Math.max(0, num(e.target.value) ?? 0); if (!(hpEdit.has(c) ? hpEdit.get(c) : c.maxHp)) c.maxHp = c.hp; touch(); }} />
         <span>/</span><input type="number" value=${c.maxHp || ''} placeholder="HP" title="Max HP"
-          onInput=${(e) => { const had = c.maxHp; c.maxHp = Math.max(0, num(e.target.value) ?? 0); if (!had) c.hp = c.maxHp; touch(); }} /></div>
+          onFocus=${() => hpEdit.set(c, c.maxHp)}
+          onInput=${(e) => { const had = hpEdit.has(c) ? hpEdit.get(c) : c.maxHp; c.maxHp = Math.max(0, num(e.target.value) ?? 0); if (!had) c.hp = c.maxHp; touch(); }} /></div>
       <div class="bar"><i style="width:${pct}%" class=${pct <= 50 ? (pct <= 25 ? 'low' : 'mid') : ''}></i></div>
     </div>
     <div class="dmg ${heal ? 'healing' : ''}" onClick=${(e) => e.stopPropagation()}>
@@ -205,7 +210,8 @@ export function TrackerScreen() {
         <button class="danger ghost" onClick=${() => { withUndo('Cleared the tracker.', () => resetCombat(false)); setSel(null); }} disabled=${!list.length} title="Remove everyone from the tracker">Clear</button>
       </div>
       <div class="addbar">
-        <input class="qtyin" type="number" min="1" max="50" value=${qty} title="How many (monsters)" onInput=${(e) => setQty(Math.max(1, Number(e.target.value) || 1))} />
+        <input class="qtyin" type="number" min="1" max="50" value=${qty} title="How many (monsters)" onInput=${(e) => { if (e.target.value !== '') setQty(Math.min(50, Math.max(1, Math.floor(Number(e.target.value)) || 1))); }}
+          onBlur=${(e) => { e.target.value = qty; }} />
         <${Picker} cls="grow" keepOpen options=${options} placeholder="Add from library: monster, NPC or prepped encounter…" onPick=${pick} />
         <${Adhoc} />
       </div>

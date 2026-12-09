@@ -69,11 +69,14 @@ function recStart(sessionId, label) {
   recStop();
   fs.mkdirSync(recDir, { recursive: true });
   const t = new Date(); const p2 = (n) => String(n).padStart(2, '0');
-  const stamp = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())} ${p2(t.getHours())}.${p2(t.getMinutes())}`;
+  const stamp = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())} ${p2(t.getHours())}.${p2(t.getMinutes())}.${p2(t.getSeconds())}`;
   const safe = String(label || 'Session').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) || 'Session';
-  rec.file = `s${Number(sessionId) || 0}-${stamp} ${safe}.webm`;
-  rec.fd = fs.openSync(path.join(recDir, rec.file), 'w');
-  return rec.file;
+  // 'wx' never opens an existing file, so a recording is never written over by the next one.
+  for (let n = 1; ; n++) {
+    const file = `s${Number(sessionId) || 0}-${stamp} ${safe}${n > 1 ? ` (${n})` : ''}.webm`;
+    try { rec.fd = fs.openSync(path.join(recDir, file), 'wx'); rec.file = file; return file; }
+    catch (e) { if (e.code !== 'EEXIST' || n > 50) throw e; }
+  }
 }
 function recAppend(bytes) { if (rec.fd == null) return false; fs.writeSync(rec.fd, Buffer.from(bytes)); return true; }
 function recStop() { if (rec.fd == null) return null; fs.closeSync(rec.fd); const f = rec.file; rec.fd = null; rec.file = null; return f; }
@@ -142,14 +145,38 @@ async function backupRestore() {
       if (n === 'roll-ready.sqlite') zip.extract(n, path.join(stage, 'db.sqlite'));
       else if (m && m[2] !== '.' && m[2] !== '..') zip.extract(n, path.join(stage, m[1], m[2]));
     }
-    if (player) player.close(); if (board) board.close(); if (diceWin) diceWin.close();
+    // Open the backup's database on its own first: a damaged or unreadable file stops here, with nothing touched.
+    try { const test = new Store(path.join(stage, 'db.sqlite')); test.close(); }
+    catch { fs.rmSync(stage, { recursive: true, force: true }); throw new Error('That backup\'s data file is damaged, so nothing was restored.'); }
+    for (const ext of ['-wal', '-shm']) fs.rmSync(path.join(stage, 'db.sqlite' + ext), { force: true });
+    // Wait for the pop-outs to close, so none of them still holds a media file open (Windows refuses to move those).
+    await Promise.all([player, board, diceWin].filter(Boolean).map((w) => new Promise((ok) => { w.once('closed', ok); w.close(); })));
     store.close();
-    for (const ext of ['', '-wal', '-shm']) fs.rmSync(dbFile + ext, { force: true });
-    fs.renameSync(path.join(stage, 'db.sqlite'), dbFile);
-    for (const [from, to] of [['media', mediaDir], ['recordings', recDir]]) { fs.rmSync(to, { recursive: true, force: true }); fs.renameSync(path.join(stage, from), to); }
-    fs.rmSync(stage, { recursive: true, force: true });
-    store = new Store(dbFile);
+    // Move the current files aside rather than deleting them, so a failure part-way can put everything back.
+    const old = dbFile + '.restore-old'; fs.rmSync(old, { recursive: true, force: true }); fs.mkdirSync(old);
+    const moves = [...['', '-wal', '-shm'].map((ext) => [dbFile + ext, path.join(old, 'db' + ext)]), [mediaDir, path.join(old, 'media')], [recDir, path.join(old, 'recordings')]];
+    const done = [];
+    try {
+      for (const [from, to] of moves) if (fs.existsSync(from)) { fs.renameSync(from, to); done.push([from, to]); }
+      fs.renameSync(path.join(stage, 'db.sqlite'), dbFile);
+      fs.renameSync(path.join(stage, 'media'), mediaDir);
+      fs.renameSync(path.join(stage, 'recordings'), recDir);
+      store = new Store(dbFile);
+    } catch (e) {
+      // Clear only the places whose original was moved aside: anything there now came from the backup.
+      const moved = new Set(done.map(([from]) => from));
+      if (moved.has(dbFile)) for (const ext of ['', '-wal', '-shm']) fs.rmSync(dbFile + ext, { force: true });
+      for (const p of [mediaDir, recDir]) if (moved.has(p)) fs.rmSync(p, { recursive: true, force: true });
+      for (const [from, to] of done.reverse()) fs.renameSync(to, from);
+      store = new Store(dbFile);
+      throw new Error('The restore could not finish (' + e.message + '). Your data was put back as it was.');
+    } finally {
+      fs.rmSync(stage, { recursive: true, force: true });
+    }
+    fs.rmSync(old, { recursive: true, force: true });
     store.seed(path.join(__dirname, 'data', 'srd.json'));
+    publicState = { round: 1, combatants: [], theme: store.kvGet('playerTheme') || 'auto' };
+    tellGm();
     setTimeout(() => win && win.webContents.reload(), 50);     // the page loads everything fresh from the restored file
     return { safety };
   } finally { zip.close(); }
@@ -201,7 +228,9 @@ function diceOpen() {
 
 // ---------------------------------------------------------------- GM window
 function createWindow() {
-  const bounds = store.kvGet('windowBounds') || { width: 1440, height: 900 };
+  // Reopen where it was, unless that monitor is gone (a window off every screen can't be got back).
+  const saved = store.kvGet('windowBounds');
+  const bounds = saved && screen.getAllDisplays().some((d) => overlaps(saved, d)) ? saved : { width: 1440, height: 900 };
   win = new BrowserWindow({
     ...bounds, minWidth: 1000, minHeight: 640, backgroundColor: nativeTheme.shouldUseDarkColors ? '#15171c' : '#f6f2e8', title: 'Roll Ready', autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),   // installed builds use the icon baked into the app; this covers running from source
@@ -210,6 +239,15 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   // F12 opens the developer tools, for diagnosing problems.
   win.webContents.on('before-input-event', (_e, input) => { if (input.type === 'keyDown' && input.key === 'F12') win.webContents.toggleDevTools(); });
+  // Closing mid-recording: let the page write its last chunk and stop the file first (or give up after 4 s).
+  let recClosing = false;
+  win.on('close', (e) => {
+    if (rec.fd == null || recClosing) return;
+    e.preventDefault(); recClosing = true;
+    win.webContents.send('rec:finish');
+    setTimeout(() => win && win.close(), 4000);
+  });
+  win.recDone = () => { if (recClosing) setImmediate(() => win && win.close()); };
   win.on('close', () => { if (!win.isMaximized() && !win.isFullScreen()) store.kvSet('windowBounds', win.getBounds()); });
   win.on('closed', () => { win = null; if (player) player.close(); if (board) board.close(); if (diceWin) diceWin.close(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -277,7 +315,12 @@ function setTheme(theme) {
 }
 
 // ---------------------------------------------------------------- startup
-app.whenReady().then(() => {
+// One copy at a time: two would share one database and media folder and overwrite each other's edits.
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy) app.quit();
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+
+if (firstCopy) app.whenReady().then(() => {
   const file = dataFile();
   store = new Store(file);
   store.seed(path.join(__dirname, 'data', 'srd.json'));
@@ -326,7 +369,7 @@ app.whenReady().then(() => {
     // session recordings
     recStart: (sessionId, label) => recStart(sessionId, label),
     recAppend: (bytes) => recAppend(bytes),
-    recStop: () => recStop(),
+    recStop: () => { const f = recStop(); if (win && win.recDone) win.recDone(); return f; },
     recList: () => recList(),
     recShow: (f) => { shell.showItemInFolder(path.join(recDir, recName(f))); return true; },
     recDelete: (f) => { if (recName(f) !== rec.file) fs.rmSync(path.join(recDir, recName(f)), { force: true }); return true; },

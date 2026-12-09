@@ -1,7 +1,7 @@
 // Initiative tracker state and rules. Kept separate from the UI so other screens
 // (NPCs, monsters, encounters, the command palette) can drive it.
 // The whole state lives in one saved record per campaign, so a crash or accidental close mid-fight loses nothing.
-import { S, notify, call, byId, d, toast, create, label } from './lib.js';
+import { S, notify, call, byId, d, toast, create, edit, label } from './lib.js';
 import { parseDice, rollTerms } from './dice.js';
 import { tickRounds, dropTimersFor } from './timers.js';
 
@@ -67,7 +67,9 @@ export function rollHp(m) {
 export function addMonster(m, qty = 1, opts = {}) {
   const t = tracker();
   const base = opts.name || m.name;
-  const have = t.combatants.filter((c) => c.baseName === base).length;
+  // Number on from the highest number in use, so a removal doesn't lead to two "Goblin 3"s.
+  const same = t.combatants.filter((c) => c.baseName === base);
+  const have = Math.max(same.length ? 1 : 0, ...same.map((c) => Number(c.name.slice(base.length).trim()) || 1));
   const init = d(20) + (m.init_bonus || 0);          // one roll for the whole group
   for (let i = 1; i <= qty; i++) {
     const hp = opts.hp || (opts.rolled ? rollHp(m) : m.hp || 0);
@@ -110,7 +112,7 @@ export function addParty({ quiet } = {}) {
 export function addEncounter(enc) {
   for (const em of enc.monsters || []) {
     const m = byId('monster', em.monster_id);
-    if (m) addMonster(m, em.quantity, { name: em.custom_name, hp: em.hp_override, rolled: enc.hp_mode === 'rolled' });
+    if (m) addMonster(m, Math.min(99, Math.max(1, em.quantity | 0)), { name: em.custom_name, hp: em.hp_override, rolled: enc.hp_mode === 'rolled' });
   }
   for (const id of enc.npc_ids || []) { const n = byId('npc', id); if (n) addNpc(n); }
   addParty({ quiet: true });
@@ -132,7 +134,7 @@ export function step(dir = 1) {
       if (isDown(c) && c.id !== t.turn) continue;
       if (c.id === t.turn && isDown(c)) break;
       if (dir > 0 && raw >= n) t.round++;
-      if (dir < 0 && raw < 0) t.round = Math.max(1, t.round - 1);
+      if (dir < 0 && raw < 0) { if (t.round <= 1) break; t.round--; }    // nothing comes before the first turn
       t.turn = c.id;
       break;
     }
@@ -148,9 +150,13 @@ export function withUndo(msg, change) {
   const key = 'tracker:' + S.cid;
   const before = JSON.stringify(tracker());
   const timers = S.c.timer.filter((x) => x.combatant_id != null).map(({ id, ...rest }) => ({ ...rest }));
+  const left = S.c.timer.map((x) => [x, x.remaining]);     // a change that moves the turn on can tick round timers
+  const cid = S.cid;
   change();
   toast(msg, { undo: async () => {
+    if (S.cid !== cid) return;
     S.kv[key] = JSON.parse(before); touch();
+    for (const [x, r] of left) if (S.c.timer.includes(x) && x.remaining !== r) edit('timer', x, { remaining: r });
     for (const x of timers) if (!S.c.timer.some((y) => y.combatant_id === x.combatant_id && y.label === x.label)) await create('timer', x);
   } });
 }

@@ -26,11 +26,13 @@ export function setChannelVolume(channel, value) {
   for (const [id, p] of playing) { const b = byId('sound_button', id); if (b && p.audio && !p.fading) p.audio.volume = level(b); }
   notify();
 }
-// Move an audio element's volume to `to` over `seconds`, then call `done`.
+// Move an audio element's volume to `to` over `seconds`, then call `done`. `to` may be a function,
+// read on every step, so a volume change made during a fade-in is where the fade ends up.
 function ramp(p, to, seconds, done) {
   clearInterval(p.ramp);
+  const target = typeof to === 'function' ? to : () => to;
   const from = p.audio.volume; const steps = Math.max(1, Math.round(seconds * 20)); let n = 0;
-  p.ramp = setInterval(() => { n++; p.audio.volume = Math.max(0, Math.min(1, from + (to - from) * (n / steps))); if (n >= steps) { clearInterval(p.ramp); done?.(); } }, 50);
+  p.ramp = setInterval(() => { n++; p.audio.volume = Math.max(0, Math.min(1, from + (target() - from) * (n / steps))); if (n >= steps) { clearInterval(p.ramp); done?.(); } }, 50);
 }
 
 function takeDown() {
@@ -42,14 +44,14 @@ function takeDown() {
 export function stop(id, instant) {
   const p = playing.get(id); if (!p) return;
   const b = byId('sound_button', id);
-  if (p.scene) { playing.delete(id); clearTimeout(p.timer); for (const m of b ? membersOf(b) : []) stop(m.id, instant); notify(); return; }
+  if (p.scene) { playing.delete(id); clearTimeout(p.timer); for (const m of p.members) stop(m, instant); notify(); return; }
   if (!instant && !p.fading && p.audio && b?.fade > 0) { p.fading = true; clearTimeout(p.timer); ramp(p, 0, b.fade, () => stop(id, true)); notify(); return; }
   playing.delete(id);
   clearTimeout(p.timer); clearInterval(p.ramp);
   if (p.audio) { p.audio.pause(); p.audio.src = ''; }
   if (onScreen?.id === id) { onScreen = null; call('playerMedia', null); }
   // A scene is over once nothing it started is still going.
-  for (const [sid, sp] of playing) if (sp.scene) { const sb = byId('sound_button', sid); if (!sb || !membersOf(sb).some((m) => playing.has(m.id))) { clearTimeout(sp.timer); playing.delete(sid); } }
+  for (const [sid, sp] of playing) if (sp.scene && !sp.members.some((m) => playing.has(m))) { clearTimeout(sp.timer); playing.delete(sid); }
   notify();
 }
 export function stopAll() { for (const id of [...playing.keys()]) stop(id, true); takeDown(); }
@@ -62,8 +64,11 @@ export function fire(b) {
   if (isScene(b)) {
     const ms = membersOf(b);
     if (!ms.length) return toast(`“${b.label || 'This scene'}” has no buttons in it yet.`);
-    p.scene = true; playing.set(b.id, p);
+    // The members are remembered as they were, so the scene can still stop them if the buttons change
+    // or another campaign is opened before its time is up.
+    p.scene = true; p.members = ms.map((m) => m.id); playing.set(b.id, p);
     for (const m of ms) if (!playing.has(m.id)) fire(m);
+    if (!ms.some((m) => playing.has(m.id))) { playing.delete(b.id); notify(); return; }   // nothing in it could start
     if (b.duration > 0) p.timer = setTimeout(() => stop(b.id), b.duration * 1000);
     notify(); return;
   }
@@ -79,7 +84,7 @@ export function fire(b) {
   if (b.audio) {
     p.audio = new Audio(mediaUrl(b.audio));
     p.audio.loop = !!b.loop;
-    if (b.fade > 0) { p.audio.volume = 0; ramp(p, level(b), b.fade); } else p.audio.volume = level(b);
+    if (b.fade > 0) { p.audio.volume = 0; ramp(p, () => level(byId('sound_button', b.id) || b), b.fade); } else p.audio.volume = level(b);
     // A sound on its own ends the button when it finishes. With a picture, the picture stays until its
     // time limit or until the button is pressed again.
     p.audio.addEventListener('ended', () => { if (playing.get(b.id) === p && onScreen?.id !== b.id) stop(b.id, true); });

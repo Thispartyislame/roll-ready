@@ -87,7 +87,17 @@ function TableEditor({ t }) {
   const refs = [...new Set((draft.match(/\{([a-z0-9_]+)(?:\s+x\s*\d+)?\}/gi) || []).map((r) => r.replace(/[{}]/g, '').split(/\s/)[0]))];
   const missing = refs.filter((k) => !/^\d*d\d+/i.test(k) && !tableByKey(k));
   const usedBy = S.genTables.filter((o) => o !== t && (o.entries || []).some((e) => new RegExp(`\\{${t.key}(\\s+x\\s*\\d+)?\\}`, 'i').test(e.text)));
-  const rename = (v) => { const k = slug(v); setKey(v); if (k && (k === t.key || !tableByKey(k))) edit('gen_table', t, { key: k }); };
+  // The key is committed when the field is left, and every {oldkey} in other tables follows it, so
+  // renaming a parts table never cuts it off from the generators that roll on it.
+  const rename = () => {
+    const k = slug(key); const old = t.key;
+    if (k && k !== old && !tableByKey(k)) {
+      const re = new RegExp(`\\{${old}((?:\\s+x\\s*\\d+)?)\\}`, 'gi');
+      for (const o of usedBy) edit('gen_table', o, { entries: o.entries.map((e) => ({ ...e, text: e.text.replace(re, `{${k}$1}`) })) });
+      edit('gen_table', t, { key: k });
+    }
+    setKey(t.key);
+  };
   return html`<div class="geneditor">
     <div class="grid four">
       <${Field} label="Name" wide><input value=${t.name} onInput=${(e) => edit('gen_table', t, { name: e.target.value })} /><//>
@@ -95,7 +105,7 @@ function TableEditor({ t }) {
         <datalist id="gen-cats">${[...new Set(S.genTables.map((x) => x.category))].map((c) => html`<option value=${c} />`)}</datalist><//>
       <${Field} label="Key" hint="other tables use it as {key}">${t.builtin
         ? html`<input value=${t.key} disabled />`
-        : html`<input value=${key} onInput=${(e) => rename(e.target.value)} onBlur=${() => setKey(t.key)} />`}<//>
+        : html`<input value=${key} onInput=${(e) => setKey(e.target.value)} onBlur=${rename} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />`}<//>
       <${Field} label="Shown as"><${Select} value=${t.top ? '1' : '0'} options=${[{ id: '1', label: 'A generator' }, { id: '0', label: 'A parts table' }]} onChange=${(v) => edit('gen_table', t, { top: v === '1' ? 1 : 0 })} /><//>
       <${Field} label="A result can become"><${Select} value=${t.save_as} options=${SAVE_AS.map(([id, label]) => ({ id, label }))} onChange=${(v) => edit('gen_table', t, { save_as: v })} /><//>
       <${Field} label="Entries" hint="one per line · start a line with “3| ” to make it three times as likely · {key} rolls another table · {key x3} rolls three · {2d6*10} rolls dice" wide>

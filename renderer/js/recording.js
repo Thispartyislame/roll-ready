@@ -4,13 +4,18 @@
 import { html, useState, useEffect, S, notify, call, create, setKv, toast, label, today, byId } from './lib.js';
 import { Icon } from './icons.js';
 
-const R = { rec: null, stream: null, started: 0, file: null, sessionId: null, queue: Promise.resolve() };
+const R = { rec: null, starting: false, stream: null, started: 0, file: null, sessionId: null, queue: Promise.resolve() };
 export const isRecording = () => !!R.rec;
 const clockOf = (ms) => { const s = Math.floor(ms / 1000); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const spoken = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
 
+// A second press while the microphone prompt or the file is still being set up is ignored.
 export async function startRecording() {
-  if (R.rec) return;
+  if (R.rec || R.starting) return;
+  R.starting = true;
+  try { await begin(); } finally { R.starting = false; }
+}
+async function begin() {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch { return toast('Couldn\'t reach a microphone. Check that one is connected and that Roll Ready is allowed to use it.'); }
@@ -24,11 +29,13 @@ export async function startRecording() {
   rec.ondataavailable = (e) => { if (e.data.size) R.queue = R.queue.then(async () => call('recAppend', new Uint8Array(await e.data.arrayBuffer()))).catch(() => {}); };
   rec.onstop = async () => {
     await R.queue;
-    const file = await call('recStop');
+    const file = R.file;
     const length = Date.now() - R.started; const sid = R.sessionId;
     stream.getTracks().forEach((t) => t.stop());
+    // The note first: when the window is closing, it closes as soon as the file is stopped.
+    if (byId('session', sid)) await create('note', { session_id: sid, created_at: new Date().toISOString(), body: `🎙 Recorded ${spoken(length)} of audio: ${file}`, npc_ids: [], quest_ids: [] }).catch(() => {});
+    await call('recStop');
     R.rec = null; R.stream = null; R.file = null;
-    if (byId('session', sid)) await create('note', { session_id: sid, created_at: new Date().toISOString(), body: `🎙 Recorded ${spoken(length)} of audio: ${file}`, npc_ids: [], quest_ids: [] });
     toast(`Recording saved (${spoken(length)}). Find it under Sessions & notes.`);
     S.recVersion = (S.recVersion || 0) + 1; notify();
   };
@@ -39,6 +46,7 @@ export async function startRecording() {
 }
 export function stopRecording() { if (R.rec && R.rec.state !== 'inactive') R.rec.stop(); }
 export const toggleRecording = () => (R.rec ? stopRecording() : startRecording());
+window.dm.onRecFinish(() => { if (R.rec) stopRecording(); else call('recStop'); });
 window.addEventListener('beforeunload', () => { if (R.rec) { try { R.rec.stop(); } catch { /* closing anyway */ } call('recStop'); } });
 
 // Top-bar control: a quiet button, or the running time while recording (a label and a time, not just a colour).

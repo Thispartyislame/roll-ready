@@ -57,7 +57,7 @@ const Head = ({ type, e, children }) => html`<div class="dhead">
 
 // Notes that @-mention this NPC or quest, newest first.
 function Mentions({ type, id }) {
-  const notes = S.c.note.filter((n) => (type === 'npc' ? n.npc_ids : n.quest_ids).includes(id)).slice(-8).reverse();
+  const notes = S.c.note.filter((n) => (type === 'npc' ? n.npc_ids : n.quest_ids).includes(id) && byId('session', n.session_id)).slice(-8).reverse();
   if (!notes.length) return '';
   return html`<div class="section"><h3>Mentioned in session notes</h3>
     ${notes.map((n) => { const s = byId('session', n.session_id); return html`<div class="mention" onClick=${() => nav('session', s.id)}>
@@ -200,7 +200,7 @@ function EncounterDetail({ e }) {
       <table class="plain enc">
         ${e.monsters.length ? html`<tr class="th"><td>Qty</td><td>Monster</td><td>Name at the table</td><td>HP</td><td>XP</td><td></td></tr>` : ''}
         ${e.monsters.map((m) => { const mon = byId('monster', m.monster_id); return html`<tr>
-          <td class="qty"><input type="number" min="1" value=${m.quantity} onInput=${(ev) => setLine(m, { quantity: Math.max(1, Number(ev.target.value) | 0) })} /></td>
+          <td class="qty"><input type="number" min="1" value=${m.quantity} max="99" onInput=${(ev) => ev.target.value !== '' && setLine(m, { quantity: Math.min(99, Math.max(1, Number(ev.target.value) | 0)) })} /></td>
           <td><${Ref} type="monster" id=${m.monster_id} /> <span class="muted">CR ${mon?.cr || '—'} · AC ${mon?.ac}</span></td>
           <td><input value=${m.custom_name || ''} placeholder=${mon?.name} title="Optional: what to call them in the tracker" onInput=${(ev) => setLine(m, { custom_name: ev.target.value })} /></td>
           <td class="qty"><input type="number" min="1" value=${m.hp_override ?? ''} placeholder=${mon?.hp} title="Optional: fixed HP for these creatures" onInput=${(ev) => setLine(m, { hp_override: num(ev.target.value) })} /></td>

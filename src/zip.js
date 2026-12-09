@@ -11,7 +11,10 @@ const tooBig = () => new Error('This backup would be larger than 4 GB, which is 
 // entries: [{ name, file, compress }]
 function writeZip(out, entries) {
   if (entries.length > 65000) throw new Error('Too many files for one backup.');
-  const fd = fs.openSync(out, 'w');
+  // Written beside the destination and renamed over it at the end, so a failed write never
+  // damages a backup that was already there.
+  const tmp = out + '.partial';
+  const fd = fs.openSync(tmp, 'w');
   const central = []; let offset = 0;
   const now = new Date();
   const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
@@ -43,8 +46,9 @@ function writeZip(out, entries) {
     end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length, 8); end.writeUInt16LE(central.length, 10);
     end.writeUInt32LE(size, 12); end.writeUInt32LE(offset, 16);
     fs.writeSync(fd, end);
-  } catch (err) { fs.closeSync(fd); fs.rmSync(out, { force: true }); throw err; }
+  } catch (err) { fs.closeSync(fd); fs.rmSync(tmp, { force: true }); throw err; }
   fs.closeSync(fd);
+  fs.renameSync(tmp, out);
   return { files: central.length, bytes: fs.statSync(out).size };
 }
 

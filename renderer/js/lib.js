@@ -89,6 +89,7 @@ export async function boot() {
 
 export async function openCampaign(id) {
   await flushSaves();
+  clearToast();     // an Undo offered in one campaign must not act on the next
   S.c = await call('loadCampaign', id);
   S.cid = id;
   for (const k of Object.keys(lastOpen)) if (k !== 'monster') delete lastOpen[k];
@@ -144,10 +145,13 @@ export function edit(type, obj, patch) {
 let writing = 0; let saveFailed = false;
 export const saveState = () => (pending.size || writing ? 'saving' : saveFailed ? 'failed' : 'saved');
 
-export async function flushSaves() {
+async function savePending() {
   const all = [...pending.values()];
   all.forEach((p) => clearTimeout(p.t));
   await Promise.all(all.map((p) => p.run().catch(() => {})));
+}
+export async function flushSaves() {
+  await savePending();
   await commitDeletes();
 }
 window.addEventListener('beforeunload', () => { flushSaves(); });
@@ -158,12 +162,24 @@ window.addEventListener('blur', () => { flushSaves(); });
 // `ask: false` is for small things removed with their own × (timers, notes): gone at once, no toast.
 // A whole campaign is the one thing that still asks, because there is no way back from it.
 const doomed = new Map();
-async function commitDeletes() {
-  const all = [...doomed.values()]; if (!all.length) return;
-  doomed.clear(); all.forEach((d) => clearTimeout(d.t));
+// Removes a row and forgets the kv entries the store dropped with it (pictures, a campaign's tracker).
+async function removeRow(type, id) {
+  const r = await call('remove', type, id);
+  for (const k of r?.kv || []) delete S.kv[k];
+}
+// `only` commits one delete (its own toast timed out); without it, every pending delete goes.
+async function commitDeletes(only) {
+  const all = only ? [doomed.get(only)].filter(Boolean) : [...doomed.values()];
+  if (!all.length) return;
+  for (const d of all) { clearTimeout(d.t); doomed.delete(d.key); }
   if (all.some((d) => d.obj === S.toast?.subject)) clearToast();
-  for (const d of all) await call('remove', d.type, d.obj.id).catch(() => {});
-  if (S.cid) { S.c = await call('loadCampaign', S.cid); notify(); }     // picks up cascaded link removals
+  for (const d of all) await removeRow(d.type, d.obj.id).catch(() => {});
+  if (S.cid) {
+    await savePending();      // edits still inside their 300 ms window must reach the file before it is re-read
+    S.c = await call('loadCampaign', S.cid);     // picks up cascaded link removals
+    for (const d of doomed.values()) { const l = listOf(d.type); const i = l.findIndex((x) => x.id === d.obj.id); if (i >= 0) l.splice(i, 1); }
+    notify();
+  }
 }
 export async function del(type, obj, { ask = true } = {}) {
   clearTimeout(pending.get(type + ':' + obj.id)?.t); pending.delete(type + ':' + obj.id);
@@ -172,7 +188,7 @@ export async function del(type, obj, { ask = true } = {}) {
     if (at < 0) return false;
     list.splice(at, 1);
     const key = type + ':' + obj.id;
-    doomed.set(key, { type, obj, t: setTimeout(commitDeletes, 7000) });
+    doomed.set(key, { key, type, obj, t: setTimeout(() => commitDeletes(key), 7000) });
     toast(`Deleted “${label(obj)}”.`, { undo: () => {
       const d = doomed.get(key); if (!d) return;
       clearTimeout(d.t); doomed.delete(key);
@@ -182,7 +198,7 @@ export async function del(type, obj, { ask = true } = {}) {
     return true;
   }
   if (type === 'campaign' && ask && !confirm(`Delete the campaign “${label(obj)}” and everything in it? This can't be undone.`)) return false;
-  await call('remove', type, obj.id);
+  await removeRow(type, obj.id);
   if (type === 'campaign') {
     S.campaigns = S.campaigns.filter((x) => x.id !== obj.id);
     if (S.campaigns[0]) await openCampaign(S.campaigns[0].id);
@@ -273,14 +289,28 @@ export function parseMentions(body) {
 export const plainBody = (body) => parseMentions(body).map((p) => (typeof p === 'string' ? p : '@' + (label(byId(p.type, p.id)) === '(deleted)' ? p.name : label(byId(p.type, p.id))))).join('');
 export const mentionsIn = (body) => parseMentions(body).filter((p) => typeof p !== 'string');
 // Turn plain text + the mentions picked while typing back into token form.
+// Each "@Name" in the text links to a pick of that name, in the order they were picked, so two NPCs
+// sharing a name each keep their own link. Picks whose NPC or quest no longer exists stay plain text
+// (a link to a missing row can't be saved). "]" and "\\" are left out of the stored name: they would
+// end the token early.
+export const tokenName = (name) => String(name).replace(/[\]\\]/g, '');
 export function tokenize(text, picked) {
-  let out = text;
+  const live = [...picked].filter((p) => byId(p.type, p.id));
+  const left = live.map((p) => ({ ...p }));
   const used = [];
-  for (const p of [...picked].sort((a, b) => b.name.length - a.name.length)) {
-    const needle = '@' + p.name;
-    if (!out.includes(needle)) continue;
-    out = out.split(needle).join(`@[${p.name}](${p.type}:${p.id})`);
-    used.push(p);
+  let out = ''; let i = 0;
+  while (i < text.length) {
+    if (text[i] === '@') {
+      const fits = live.filter((p) => text.startsWith('@' + p.name, i)).sort((a, b) => b.name.length - a.name.length);
+      if (fits.length) {
+        const name = fits[0].name;
+        const at = left.findIndex((p) => p.name === name);
+        const p = at >= 0 ? left.splice(at, 1)[0] : [...used].reverse().find((u) => u.name === name) || fits[0];
+        out += `@[${tokenName(name)}](${p.type}:${p.id})`; used.push(p);
+        i += 1 + name.length; continue;
+      }
+    }
+    out += text[i++];
   }
   return { body: out, npc_ids: [...new Set(used.filter((p) => p.type === 'npc').map((p) => p.id))], quest_ids: [...new Set(used.filter((p) => p.type === 'quest').map((p) => p.id))] };
 }

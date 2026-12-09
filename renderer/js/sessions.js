@@ -101,7 +101,7 @@ export function SessionScreen() {
   const sessions = [...S.c.session].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
   const searching = q.trim() || npc || quest;
   const ql = q.trim().toLowerCase();
-  const found = !searching ? [] : S.c.note.filter((n) => (!ql || plainBody(n.body).toLowerCase().includes(ql))
+  const found = !searching ? [] : S.c.note.filter((n) => byId('session', n.session_id) && (!ql || plainBody(n.body).toLowerCase().includes(ql))
     && (!npc || n.npc_ids.includes(Number(npc))) && (!quest || n.quest_ids.includes(Number(quest)))).reverse();
   const opts = (type) => [...S.c[type]].sort((a, b) => label(a).localeCompare(label(b))).map((e) => ({ id: e.id, label: label(e) }));
 

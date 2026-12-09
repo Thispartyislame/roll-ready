@@ -9,4 +9,6 @@ contextBridge.exposeInMainWorld('dm', {
   onBoardEvent: (cb) => ipcRenderer.on('board:event', (_e, event) => cb(event)),
   // Dice: a roll asked for in the pop-out dice window.
   onDiceEvent: (cb) => ipcRenderer.on('dice:event', (_e, event) => cb(event)),
+  // The window is closing mid-recording: finish the file, then the window closes.
+  onRecFinish: (cb) => ipcRenderer.on('rec:finish', () => cb()),
 });
