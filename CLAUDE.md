@@ -58,7 +58,8 @@ the visual rules). Where they conflict with this file, this file wins.
 Coast"; `renderer/js/demo.js` builds it through the normal `create()` calls, as a new campaign next
 to the GM's own (never over them). `demoData` / `demoMedia` in `main.js` read the JSON and copy a
 bundled file into `roll-ready-media/`. When the schema or a feature changes, update the demo too.
-All its content, sounds and the map are original. Deleting the demo campaign leaves no files behind:
+All its content, sounds and the map are original. Its sounds are MP3, which every iPad plays (older
+iPads can't play Ogg/Opus). Deleting the demo campaign leaves no files behind:
 the startup sweep drops pictures whose NPC, location or monster no longer exists.
 
 ## Campaign files, dice pop-out, launchers
@@ -84,6 +85,9 @@ build:web`, default `dist-web/`) copies the renderer and data, adds `web/*` as `
 `src/schema.js` + `src/db.js` unchanged into `js/web/store.js`, writes `index.html` (web CSP),
 `player.html` and `sw.js` (cache list + version hash). The build never deletes files.
 
+- iOS: the audio session is `playback` (ignores the silent switch) except while recording
+  (`play-and-record`, set in `recording.js`). Player-view clips get their volume through the GM
+  page's AudioContext (`clipAudio`), since iOS ignores a video's `volume`.
 - Recording chunks are stored one per key in the `chunks` store and joined on stop (or at the next
   start-up if the app died mid-recording). A restore runs in one IndexedDB transaction and keeps the
   previous data as a zip under `files/before-restore` (Settings → Your data).
@@ -103,7 +107,7 @@ build:web`, default `dist-web/`) copies the renderer and data, adds `web/*` as `
   (one pane at a time via `.two.picked` + Back button, two-line tracker rows, bottom sheets).
   The desktop window is never under 1000px wide, so these never apply there.
 - Tests: scratchpad `w3.js` (functional, emulated iPad, needs a web build served on :8765),
-  `w5.js` (edits survive the app being hidden then killed), `w6.js` (second sweep regressions) and
+  `w5.js` (edits survive the app being hidden then killed), `w6.js` and `w7.js` (sweep regressions) and
   `w2.js` (phone walkthrough + screenshots). Only emulated Chromium was tested, not real Safari.
 
 ## User guide
@@ -146,3 +150,4 @@ whole sweep (hunters in parallel, each hunter's list handed to the verifier); st
 every hunter what to concentrate on. When a new file or area is added, give it to one hunter's role file.
 The first sweep (36 confirmed bugs, all fixed) has a regression test: scratchpad `t12.js`.
 The second sweep (web, UI, media and combat hunters: 28 confirmed, all fixed) has `w6.js`.
+The third sweep (same hunters, iPad/iPhone focus: 25 confirmed, 23 distinct, all fixed) has `w7.js`.

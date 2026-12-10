@@ -190,6 +190,7 @@ function Thresholds() {
   useEffect(() => { if (S.route.section === 'thresholds') ref.current?.scrollIntoView({ block: 'start' }); }, [S.route.section]);
   const cell = (level, tier) => S.thresholds.find((t) => t.level === level && t.tier === tier);
   const set = (level, tier, v) => {
+    if (String(v).trim() === '' || isNaN(parseInt(v, 10))) return;     // let the field be empty while retyping
     const xp = Math.max(0, parseInt(v, 10) || 0);
     const t = cell(level, tier);
     if (t) t.xp = xp; else S.thresholds.push({ level, tier, xp });

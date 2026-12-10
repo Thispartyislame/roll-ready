@@ -9,10 +9,11 @@
     if (e.data.type === 'state') { if (pending) { pending(e.data.state); pending = null; } handlers.state.forEach((cb) => cb(e.data.state)); }
     else if (e.data.type === 'media') {
       const m = e.data.media;
-      handlers.media.forEach((cb) => cb(m && m.blob ? { ...m, url: URL.createObjectURL(m.blob) } : m && null));
+      handlers.media.forEach((cb) => cb(m && m.blob ? { ...m, url: URL.createObjectURL(m.blob) } : m && m.update ? m : null));
     }
   });
   window.table = {
+    clipAudio: (node) => { try { return parent.dm?.clipAudio?.(node) || null; } catch { return null; } },
     get: () => new Promise((ok) => { pending = ok; send({ type: 'get' }); }),
     onState: (cb) => handlers.state.push(cb),
     toggleFullscreen: () => send({ type: 'full' }),

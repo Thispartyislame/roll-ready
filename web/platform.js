@@ -225,8 +225,11 @@ async function recList() {
     .sort((a, b) => a.file.localeCompare(b.file));
 }
 async function recShow(file) {
-  const r = await idb.get('rec', String(file)); if (!r) throw new Error('That recording is gone.');
-  return saveFile(r.blob ? r.blob : await finishRec(r).then(audioOf), file.replace(/^s\d+-/, ''));
+  const f = String(file); const name = f.replace(/^s\d+-/, '');
+  // The recording still going: a copy of what is saved so far, leaving its pieces where they are.
+  if (f === rec.file) { await recQueue; return saveFile(new Blob(await idb.getRange('chunks', f + '|'), { type: rec.record?.type || '' }), name); }
+  const r = await idb.get('rec', f); if (!r) throw new Error('That recording is gone.');
+  return saveFile(r.blob ? r.blob : await finishRec(r).then(audioOf), name);
 }
 async function recDelete(file) {
   const f = String(file); if (f === rec.file) return true;
@@ -356,7 +359,8 @@ function makeAudio(url) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return a;
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';    // play even with the ringer switch on silent
+    // Play even with the ringer switch on silent, but never take the microphone away from a recording.
+    if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'playback';
     audioCtx ??= new AC();
     if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
     const gain = audioCtx.createGain();
@@ -365,6 +369,21 @@ function makeAudio(url) {
     Object.defineProperty(a, 'volume', { configurable: true, get: () => v, set: (x) => { v = Math.max(0, Math.min(1, Number(x) || 0)); gain.gain.value = v; } });
   } catch { /* plain element then */ }
   return a;
+}
+
+// A clip on the player view (an iframe of this page) plays through the same audio context, which a
+// GM tap has already started, so its volume works on iPad and iPhone too. Without one it plays as is.
+function clipAudio(node) {
+  try {
+    if (!audioCtx || audioCtx.state !== 'running') return null;
+    const gain = audioCtx.createGain();
+    audioCtx.createMediaElementSource(node).connect(gain).connect(audioCtx.destination);
+    return (v) => { gain.gain.value = v; };
+  } catch { return null; }
+}
+function wakeAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { audioCtx ??= new AC(); if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); } catch { /* no audio */ }
 }
 
 // Keep the screen awake while Roll Ready is on screen: a GM's tablet shouldn't dim mid-fight.
@@ -397,6 +416,7 @@ const api = {
     if (!layer) return false;
     if (media?.update) { if (lastMedia?.media?.token === media.token) lastMedia.media.volume = media.volume; toPlayer({ type: 'media', media }); return true; }
     if (media) playerShow(true);
+    if (media?.kind === 'video') wakeAudio();
     lastMedia = media ? { type: 'media', media: { ...media, url: undefined, blob: blobs.get(media.url) || null } } : null;
     toPlayer(lastMedia || { type: 'media', media: null });
     return true;
@@ -428,6 +448,7 @@ window.dm = {
   },
   mediaUrl: (file) => urls.get(file) || '',
   makeAudio,
+  clipAudio,
   onPlayerStatus: (cb) => listeners.player.push(cb),
   onBoardEvent: (cb) => listeners.board.push(cb),
   onDiceEvent: (cb) => listeners.dice.push(cb),

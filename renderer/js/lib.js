@@ -188,7 +188,8 @@ async function commitDeletes(only) {
   }
 }
 export async function del(type, obj, { ask = true } = {}) {
-  clearTimeout(pending.get(type + ':' + obj.id)?.t); pending.delete(type + ':' + obj.id);
+  const unsaved = pending.get(type + ':' + obj.id);     // an edit still in its 300 ms wait
+  clearTimeout(unsaved?.t); pending.delete(type + ':' + obj.id);
   if (ask && type !== 'campaign') {
     const list = listOf(type); const at = list.indexOf(obj);
     if (at < 0) return false;
@@ -198,7 +199,9 @@ export async function del(type, obj, { ask = true } = {}) {
     toast(`Deleted “${label(obj)}”.`, { undo: () => {
       const d = doomed.get(key); if (!d) return;
       clearTimeout(d.t); doomed.delete(key);
-      const now = listOf(type); now.splice(Math.min(at, now.length), 0, obj); notify();
+      const now = listOf(type); now.splice(Math.min(at, now.length), 0, obj);
+      if (unsaved) edit(type, obj, {});        // the edit made just before deleting is saved after all
+      notify();
     } });
     S.toast.subject = obj;
     return true;

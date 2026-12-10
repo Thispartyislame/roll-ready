@@ -108,9 +108,9 @@
       "notes": [] }
   ],
   "soundboard": [
-    { "ref": "rain", "label": "Rain", "channel": "effect", "audio": "rain.ogg", "loop": 1, "fade": 3, "volume": 70, "color": "blue" },
-    { "ref": "thunder", "label": "Thunder", "channel": "effect", "audio": "thunder.ogg", "volume": 100, "color": "violet" },
-    { "ref": "tune", "label": "Tavern tune", "channel": "music", "audio": "tavern-tune.ogg", "loop": 1, "fade": 2, "volume": 60, "color": "orange" },
+    { "ref": "rain", "label": "Rain", "channel": "effect", "audio": "rain.mp3", "loop": 1, "fade": 3, "volume": 70, "color": "blue" },
+    { "ref": "thunder", "label": "Thunder", "channel": "effect", "audio": "thunder.mp3", "volume": 100, "color": "violet" },
+    { "ref": "tune", "label": "Tavern tune", "channel": "music", "audio": "tavern-tune.mp3", "loop": 1, "fade": 2, "volume": 60, "color": "orange" },
     { "ref": "map", "label": "Map of the coast", "channel": "effect", "visual": "gullhaven-map.png", "duration": 20, "color": "good" },
     { "label": "Storm over the harbour", "channel": "scene", "members": ["rain", "thunder"], "color": "violet" },
     { "label": "Night at the Drowsy Badger", "channel": "scene", "members": ["tune", "rain"], "color": "orange" }

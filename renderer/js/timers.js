@@ -113,7 +113,7 @@ export function Timers({ combatants }) {
         <span class="tptime">${expired(t) ? 'EXPIRED' : fmt(t)}</span>
         ${t.unit === 'rounds'
           ? html`<button title="One round less" onClick=${() => edit('timer', t, { remaining: Math.max(0, t.remaining - 1) })}>−</button><button title="One round more" onClick=${() => edit('timer', t, { remaining: t.remaining + 1, duration: Math.max(t.duration, t.remaining + 1) })}>+</button>`
-          : html`<button title=${t.running ? 'Pause' : 'Resume'} disabled=${expired(t)} onClick=${() => (t.running ? pause(t) : resume(t))}>aria-label=${t.running ? 'Pause' : 'Resume'}><${Icon} n=${t.running ? 'pause' : 'play'} size=${14} /></button>`}
+          : html`<button title=${t.running ? 'Pause' : 'Resume'} disabled=${expired(t)} onClick=${() => (t.running ? pause(t) : resume(t))} aria-label=${t.running ? 'Pause' : 'Resume'}><${Icon} n=${t.running ? 'pause' : 'play'} size=${14} /></button>`}
         <button title="Restart from the full length" onClick=${() => { announced.delete(t.id); restart(t); }} aria-label="Restart"><${Icon} n="reset" size=${14} /></button>
         <button class="x" title="Remove" onClick=${() => del('timer', t, { ask: false })}>×</button>
       </div>`)}

@@ -15,16 +15,20 @@ export async function startRecording() {
   R.starting = true;
   try { await begin(); } finally { R.starting = false; }
 }
+// iPad and iPhone: the audio session has to allow the microphone while recording, and goes back to
+// plain playback (which ignores the silent switch) afterwards.
+const session = (type) => { if (WEB && navigator.audioSession) { try { navigator.audioSession.type = type; } catch { /* older iOS */ } } };
 async function begin() {
   let stream;
+  session('play-and-record');
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch { return toast('Couldn\'t reach a microphone. Check that one is connected and that Roll Ready is allowed to use it.'); }
+  catch { session('playback'); return toast('Couldn\'t reach a microphone. Check that one is connected and that Roll Ready is allowed to use it.'); }
   // A recording belongs to a session; start one quietly if none is live.
   let s = byId('session', S.kv['activeSession:' + S.cid]);
   if (!s) { s = await create('session', { date: today(), title: '' }); await setKv('activeSession:' + S.cid, s.id); }
   // Opus in WebM where the browser can (desktop, Chrome); AAC in MP4 on iPad and iPhone.
   const fmt = [['audio/webm;codecs=opus', 'webm'], ['audio/mp4', 'm4a'], ['audio/webm', 'webm']].find(([t]) => window.MediaRecorder?.isTypeSupported?.(t));
-  if (!fmt) { stream.getTracks().forEach((t) => t.stop()); return toast('This device can\'t record audio in Roll Ready.'); }
+  if (!fmt) { stream.getTracks().forEach((t) => t.stop()); session('playback'); return toast('This device can\'t record audio in Roll Ready.'); }
   R.file = await call('recStart', s.id, s.title || 'Session', fmt[1], fmt[0].split(';')[0]);
   R.sessionId = s.id; R.stream = stream; R.started = Date.now(); R.queue = Promise.resolve();
   const rec = new MediaRecorder(stream, { mimeType: fmt[0], audioBitsPerSecond: 48000 });
@@ -34,7 +38,7 @@ async function begin() {
     await R.queue;
     const file = R.file;
     const length = Date.now() - R.started; const sid = R.sessionId;
-    stream.getTracks().forEach((t) => t.stop());
+    stream.getTracks().forEach((t) => t.stop()); session('playback');
     // The note first: when the window is closing, it closes as soon as the file is stopped.
     const note = { session_id: sid, created_at: new Date().toISOString(), body: `🎙 Recorded ${spoken(length)} of audio: ${file}`, npc_ids: [], quest_ids: [] };
     // If another campaign was opened meanwhile, the session isn't in memory: the note goes straight to the file.

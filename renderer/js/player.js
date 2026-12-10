@@ -54,27 +54,36 @@
   // A picture or clip the GM is showing the table. It covers the list until the GM takes it down, its time
   // limit runs out, or (for a clip) it ends.
   const stage = document.getElementById('media');
-  let shown = null;          // { token, node }
+  let shown = null;          // { token, node, gain }
+  // iPad and iPhone ignore a video's volume, so there the sound goes through a gain node when it can.
+  const setVolume = (s, v) => { v = Math.max(0, Math.min(1, Number(v) || 0)); if (s.gain) s.gain(v); else s.node.volume = v; s.node.muted = v === 0; };
   window.table.onMedia((m) => {
     // A volume change for the clip already playing (the GM moved a volume slider).
-    if (m?.update) { if (shown?.token === m.token && shown.node.tagName === 'VIDEO') shown.node.volume = Math.max(0, Math.min(1, Number(m.volume) || 0)); return; }
+    if (m?.update) { if (shown?.token === m.token && shown.node.tagName === 'VIDEO') setVolume(shown, m.volume); return; }
     stage.textContent = ''; shown = null;
     if (!m) { stage.hidden = true; return; }
     let node;
     if (m.kind === 'video') {
       node = document.createElement('video');
-      node.autoplay = true; node.loop = !!m.loop; node.volume = m.volume ?? 1;
+      node.autoplay = true; node.loop = !!m.loop;
+      node.playsInline = true; node.setAttribute('playsinline', '');      // iPhone: in the page, not its own full-screen player
       node.addEventListener('ended', () => window.table.mediaEnded(m.token));
       node.addEventListener('error', () => window.table.mediaEnded(m.token));
     } else { node = document.createElement('img'); node.alt = ''; }
     node.src = m.url;
     stage.append(node); stage.hidden = false;
     shown = { token: m.token, node };
+    if (m.kind === 'video') {
+      shown.gain = window.table.clipAudio?.(node) || null;
+      setVolume(shown, m.volume ?? 1);
+      // If the browser won't start it with sound, start it muted; if not even that, the GM's button stops.
+      node.play?.().catch(() => { node.muted = true; return node.play(); }).catch(() => window.table.mediaEnded(m.token));
+    }
   });
 
   // Controls and the cursor fade away when the mouse is still, so a shared screen stays clean.
   let idle;
   const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); };
-  for (const ev of ['mousemove', 'mousedown', 'keydown']) window.addEventListener(ev, wake);
+  for (const ev of ['mousemove', 'mousedown', 'keydown', 'pointerdown', 'touchstart']) window.addEventListener(ev, wake, { passive: true });
   wake();
 })();

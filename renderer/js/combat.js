@@ -12,13 +12,18 @@ export function tracker() {
   if (t.showHealth === undefined) t.showHealth = true;
   return t;
 }
-let timer;
+let timer; let waiting = null;
 export function touch() {
   notify();
   clearTimeout(timer);
   const key = 'tracker:' + S.cid; const val = tracker();
-  timer = setTimeout(() => { call('kvSet', key, val); pushPublic(); }, 120);
+  waiting = () => { waiting = null; call('kvSet', key, val); pushPublic(); };
+  timer = setTimeout(waiting, 120);
 }
+// A tracker change still in its short wait is saved at once when the app is hidden or the window
+// loses focus (iOS can end a hidden web app without warning).
+export function flushTracker() { clearTimeout(timer); waiting?.(); }
+for (const ev of ['rr-flush', 'blur', 'beforeunload']) window.addEventListener(ev, flushTracker);
 
 // A combatant with HP tracked (max > 0) that has dropped to 0 is "down": greyed out and skipped.
 // Combatants added without HP (typically PCs, whose players track their own) are never skipped.

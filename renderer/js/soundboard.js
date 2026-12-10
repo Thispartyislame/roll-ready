@@ -135,7 +135,7 @@ export function Picture({ type, id, compact }) {
     <div class="picbtns">
       <button class=${shown ? 'on' : ''} onClick=${() => reveal(type, id)} title="Puts this picture on the player view until you hide it"><${Icon} n=${shown ? 'stop' : 'play'} size=${14} />${shown ? 'Hide from players' : 'Show to players'}</button>
       ${shown ? html`<span class="chip conc">On the player view</span>` : ''}
-      ${compact ? '' : html`<button onClick=${pick}>Replace…</button><button class="danger ghost" onClick=${() => { if (shown) takeDown(); setKv(`img:${type}:${id}`, ''); notify(); }}>Remove</button>`}
+      ${compact ? '' : html`<button onClick=${pick}>Replace…</button><button class="danger ghost" onClick=${() => { if (shown) takeDown(); setKv(`img:${type}:${id}`, ''); notify(); toast('Picture removed.', { undo: () => setKv(`img:${type}:${id}`, file).then(notify) }); }}>Remove</button>`}
     </div></div>`;
 }
 
@@ -182,7 +182,12 @@ function Editor({ b, index, count }) {
     list.forEach((x, n) => { if (x.sort_order !== n) edit('sound_button', x, { sort_order: n }); });
   };
   const file = (k, want, labelText, empty) => html`<${Field} label=${labelText} wide><div class="sbfile">
-    ${b[k] ? html`<span class="sbname2" title=${nameOf(b[k])}>${nameOf(b[k])}</span><button class="x" title="Remove" onClick=${() => set(k === 'audio' ? { audio: '' } : { visual: '', visual_kind: '' })}>×</button>` : html`<span class="muted">${empty}</span>`}
+    ${b[k] ? html`<span class="sbname2" title=${nameOf(b[k])}>${nameOf(b[k])}</span><button class="x" title="Remove" onClick=${() => {
+      const was = k === 'audio' ? { audio: b.audio } : { visual: b.visual, visual_kind: b.visual_kind };
+      if (isPlaying(b.id)) stop(b.id, true);
+      set(k === 'audio' ? { audio: '' } : { visual: '', visual_kind: '' });
+      toast(k === 'audio' ? 'Sound removed from the button.' : 'Picture removed from the button.', { undo: () => edit('sound_button', b, was) });
+    }}>×</button>` : html`<span class="muted">${empty}</span>`}
     <button onClick=${() => pick(want)}>${b[k] ? 'Replace…' : 'Choose…'}</button></div><//>`;
   const others = buttons().filter((x) => x.id !== b.id && !isScene(x));
   const inScene = new Set(Array.isArray(b.members) ? b.members : []);

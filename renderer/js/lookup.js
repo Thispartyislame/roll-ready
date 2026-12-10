@@ -85,7 +85,7 @@ export function EntryView({ t, e, q = '', compact }) {
 function Editor({ t, e }) {
   const d = e.data || {};
   const setD = (k, v) => edit(t, e, { data: { ...e.data, [k]: v } });
-  const top = (k, ph, numeric) => html`<input type=${numeric ? 'number' : 'text'} value=${e[k] ?? ''} placeholder=${ph} onInput=${(ev) => edit(t, e, { [k]: numeric ? Number(ev.target.value) || 0 : ev.target.value })} />`;
+  const top = (k, ph, numeric) => html`<input type=${numeric ? 'number' : 'text'} value=${e[k] ?? ''} placeholder=${ph} onInput=${(ev) => (!numeric || ev.target.value !== '') && edit(t, e, { [k]: numeric ? Number(ev.target.value) || 0 : ev.target.value })} />`;
   const dat = (k, ph) => html`<input value=${d[k] ?? ''} placeholder=${ph} onInput=${(ev) => setD(k, ev.target.value)} />`;
   const chk = (k, l) => html`<label class="check"><input type="checkbox" checked=${!!d[k]} onChange=${(ev) => setD(k, ev.target.checked)} /> ${l}</label>`;
   const area = (val, on, rows, ph) => html`<textarea rows=${rows} value=${val ?? ''} placeholder=${ph} onInput=${(ev) => on(ev.target.value)}></textarea>`;

@@ -1,5 +1,5 @@
 // Session log: start a session, append notes fast, browse and search past sessions.
-import { html, useState, useRef, useEffect, S, byId, label, create, edit, del, go, setKv, call, notify, today, clock,
+import { html, useState, useRef, useEffect, useLayoutEffect, S, byId, label, create, edit, del, go, setKv, call, notify, today, clock,
   parseMentions, plainBody, mentionsIn, tokenize, nameScore, reloadCampaign } from './lib.js';
 import { Icon } from './icons.js';
 import { Bound, Field, Ref, Links, TwoPane, Empty, Select } from './components.js';
@@ -122,11 +122,26 @@ export function SessionScreen() {
         ${!sessions.length ? html`<${Empty}>No sessions yet. Start one to begin logging notes.<//>` : ''}
       </div>`}
     detail=${searching ? html`<div class="form">
+        <${PhoneSearch} q=${q} setQ=${setQ} npc=${npc} setNpc=${setNpc} quest=${quest} setQuest=${setQuest} opts=${opts} />
         <div class="dhead"><div class="title static">${found.length} note${found.length === 1 ? '' : 's'} found</div>
           <button onClick=${() => { setQ(''); setNpc(''); setQuest(''); }}>Clear search</button></div>
         <div class="notes">${found.slice(0, 300).map((n) => html`<${NoteRow} key=${n.id} n=${n} showSession />`)}</div>
       </div>`
       : cur ? html`<${SessionDetail} key=${cur.id} s=${cur} />` : html`<${Empty}>Select a session, or start a new one.<//>`} />`;
+}
+
+// On a phone the list (with its search box) is hidden while results show, so the results carry their
+// own copy of the search, which takes over the typing where the list's box left off.
+function PhoneSearch({ q, setQ, npc, setNpc, quest, setQuest, opts }) {
+  const ref = useRef();
+  useLayoutEffect(() => {
+    const a = document.activeElement;
+    if (a?.classList.contains('filter') && !a.offsetParent && ref.current?.offsetParent) { ref.current.focus(); const n = ref.current.value.length; ref.current.setSelectionRange(n, n); }
+  }, []);
+  return html`<div class="searchbox phonesearch">
+    <input ref=${ref} class="filter" placeholder="Search all notes…" value=${q} onInput=${(e) => setQ(e.target.value)} />
+    <div class="pair"><${Select} value=${npc} empty="Any NPC" options=${opts('npc')} onChange=${setNpc} /><${Select} value=${quest} empty="Any quest" options=${opts('quest')} onChange=${setQuest} /></div>
+  </div>`;
 }
 
 function SessionDetail({ s }) {

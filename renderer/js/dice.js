@@ -189,17 +189,23 @@ const gmAct = () => ({ roll: (expr, times) => roll(expr, { times }), notes: logT
   builderOpen: S.kv.diceBuilder !== false, setBuilder: (open) => setKv('diceBuilder', open) });
 
 export function Dice() {
-  const [pos, setPos] = useState(S.kv.dicePos || { x: window.innerWidth - 450, y: 70 });
+  const [raw, setPos] = useState(S.kv.dicePos || { x: window.innerWidth - 450, y: 70 });
+  const [, resized] = useState(0);
   const drag = useRef(null);
+  // Kept on screen, also after the window shrinks or a tablet is turned.
+  const fit = (p) => ({ x: Math.max(0, Math.min(window.innerWidth - 120, p.x)), y: Math.max(0, Math.min(window.innerHeight - 60, p.y)) });
+  const pos = fit(raw);
   useEffect(() => {
-    const mv = (e) => { if (drag.current) setPos({ x: Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drag.current.dx)), y: Math.max(0, Math.min(window.innerHeight - 60, e.clientY - drag.current.dy)) }); };
+    // Pointer events, so it drags with a finger or a pencil as well as a mouse.
+    const mv = (e) => { if (drag.current) setPos(fit({ x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy })); };
     const up = () => { if (drag.current) { drag.current = null; setPos((p) => { setKv('dicePos', p); return p; }); } };
-    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
-    return () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); };
+    const rs = () => resized((n) => n + 1);
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('resize', rs);
+    return () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('resize', rs); };
   }, []);
   if (!ui.open) return '';
   return html`<div class="dice" style="left:${pos.x}px;top:${pos.y}px">
-    <div class="dhandle" onMouseDown=${(e) => { if (e.target.closest('button')) return; drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }; e.preventDefault(); }}>
+    <div class="dhandle" onPointerDown=${(e) => { if (e.target.closest('button')) return; drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }; e.preventDefault(); }}>
       <b><${Icon} n="d20" size=${16} />Dice roller</b>${WEB ? '' : html`<span class="muted">drag to move</span>
       <button class="ghost popout" onClick=${popOutDice} title="Open the roller in its own window, which you can move to another screen"><${Icon} n="popout" size=${14} />Pop out</button>`}
       <button class="x" onClick=${() => toggleDice(false)} title="Close (Ctrl+D)">×</button></div>

@@ -601,7 +601,7 @@ Click **✎ Edit buttons**, then **+ Add a button**, or click a button to change
 |---|---|
 | **Label** | The button's name. Filled in from the file name if you leave it empty. |
 | **Kind** | **Effect** or **Music** (which master volume it follows), or **Scene** (see below). |
-| **Sound** | A sound file. Supported: mp3, wav, ogg, m4a, aac, flac, opus. |
+| **Sound** | A sound file. Supported: mp3, wav, ogg, m4a, aac, flac, opus. On an iPad or iPhone use mp3, m4a/aac or wav: older iPads can't play ogg or opus. |
 | **Picture or video** | Shown on the player view. Pictures: png, jpg, gif, webp, avif, bmp. Video: mp4, webm, mov. |
 | **Volume** | This button's own volume. |
 | **Fade in and out** | Seconds to fade the sound up when it starts and down when it stops. |
