@@ -6,7 +6,7 @@ import { tracker, touch, order, isDown, step, removeCombatant, withUndo, rollAll
 import { StatBlock } from './monsters.js';
 import { Picture } from './soundboard.js';
 import { EntryView } from './lookup.js';
-import { roll, LastRoll } from './dice.js';
+import { roll, LastRoll, parseDice, rollTerms } from './dice.js';
 import { TimerChips, timersFor, fmt, expired } from './timers.js';
 // Max HP as it was when an HP box got focus: whether one box follows the other is decided once per
 // edit, not again on every keystroke (typing 25 would otherwise lock the pair at 2).
@@ -42,7 +42,15 @@ function Row({ c, active, selected, onSelect, menuOpen, setMenu, heal, endHeal }
   const down = isDown(c);
   const apply = (forceHeal) => {
     const raw = amt.trim(); if (!raw) return;
-    const n = Math.abs(parseInt(raw.replace(/[^\d-]/g, ''), 10)); if (!n) return;
+    // A number (a leading + heals), or a roll or sum like 2d6+3 or 7+4, which is worked out first.
+    const plain = raw.match(/^([+-]?)\s*(\d+)$/);
+    let n;
+    if (plain) n = Number(plain[2]);
+    else {
+      try { const r = rollTerms(parseDice(raw.replace(/^\+/, ''))); n = Math.abs(r.total); toast(`${raw} → ${r.total}`); }
+      catch { return toast('Type a number, like 7 (or +7 to heal), or a roll like 2d6+3.'); }
+    }
+    if (!n) return;
     damage(c, (forceHeal ?? (heal || raw.startsWith('+'))) ? -n : n);
     setAmt('');
   };
@@ -84,8 +92,8 @@ function Row({ c, active, selected, onSelect, menuOpen, setMenu, heal, endHeal }
     </div>
     <div class="btns" onClick=${(e) => e.stopPropagation()}>
       <button class="tog ${c.conc ? 'on' : ''}" title="Concentration" onClick=${() => { c.conc = !c.conc; touch(); }}>C</button>
-      <button class="tog ${c.hidden ? 'on' : ''}" title=${c.hidden ? 'Hidden from the player view — click to show' : 'Visible in the player view — click to hide'} onClick=${() => { c.hidden = !c.hidden; touch(); }}>${c.hidden ? '🚫' : '👁'}</button>
-      <span class="condwrap"><button title="Conditions, saves and visibility (C)" onClick=${() => setMenu(menuOpen ? null : c.id)}>☰</button>${menuOpen ? html`<${RowMenu} c=${c} close=${() => setMenu(null)} />` : ''}</span>
+      <button class="tog ${c.hidden ? 'on' : ''}" title=${c.hidden ? 'Hidden from the player view — click to show' : 'Visible in the player view — click to hide'} aria-label=${c.hidden ? 'Hidden from players' : 'Visible to players'} onClick=${() => { c.hidden = !c.hidden; touch(); }}><${Icon} n=${c.hidden ? 'eye-off' : 'eye'} size=${16} /></button>
+      <span class="condwrap"><button title="Conditions, saves and visibility (C)" aria-label="Conditions" onClick=${() => setMenu(menuOpen ? null : c.id)}><${Icon} n="menu" size=${16} /></button>${menuOpen ? html`<${RowMenu} c=${c} close=${() => setMenu(null)} />` : ''}</span>
       <button class="x" title="Remove from combat" onClick=${() => withUndo(`Removed ${c.name} from combat.`, () => removeCombatant(c.id))}>×</button>
     </div>
   </div>`;
@@ -114,9 +122,11 @@ function PlayerMenu() {
   return html`<span class="condwrap">
     <button class=${p.open ? 'on' : ''} onClick=${() => setOpen(!open)} title="Player-facing window for a second monitor, projector or shared screen"><${Icon} n="monitor" size=${16} />Player view</button>
     ${open ? html`<div class="pvmenu" onMouseLeave=${() => setOpen(false)}>
-      ${p.open ? html`<button class="block" onClick=${() => call('playerClose')}>Close player view</button>`
-        : html`<button class="primary block" onClick=${() => popOutPlayer()}>${WEB ? 'Show player view' : 'Pop out player view'}</button>`}
-      ${WEB ? html`<div class="muted small">Fills the screen with what the players see, to turn towards the table or mirror to a TV. Tap “Back to GM” to return.</div>` : ''}
+      ${WEB ? html`<button class="primary block" onClick=${() => popOutPlayer()}>Show player view</button>
+        ${p.open ? html`<button class="block" onClick=${() => call('playerClose')}>Close player view</button>` : ''}
+        <div class="muted small">Fills the screen with what the players see, to turn towards the table or mirror to a TV. Tap “Back to GM” to return; it keeps its place, and a picture you show from an entry or the soundboard brings it back up.</div>`
+      : p.open ? html`<button class="block" onClick=${() => call('playerClose')}>Close player view</button>`
+        : html`<button class="primary block" onClick=${() => popOutPlayer()}>Pop out player view</button>`}
       ${displays.length > 1 ? html`<div class="cmhead">Send to display…</div>${displays.map((d) => html`<button class="block" onClick=${() => popOutPlayer(d.id)}>${d.label}</button>`)}` : ''}
       <div class="cmhead">What players see</div>
       <label class="check"><input type="checkbox" checked=${t.showHealth} onChange=${(e) => { t.showHealth = e.target.checked; touch(); }} /> Health as Healthy / Bloodied / Near death</label>
@@ -219,7 +229,7 @@ export function TrackerScreen() {
       ${remind ? html`<div class="banner turnb"><b>${act.name}'s turn</b>
         ${Object.entries(act.cond).map(([k, v]) => html`<span class="chip cond" title=${S.conditions.find((x) => x.name === k)?.description || ''}>${condLabel(k, v)}</span>`)}
         ${act.conc ? html`<span class="chip conc">Concentrating</span>` : ''}
-        ${actTimers.map((x) => html`<span class="chip timerchip ${expired(x) ? 'expired' : ''}">⏳ ${x.label}: ${expired(x) ? 'EXPIRED' : fmt(x)}</span>`)}
+        ${actTimers.map((x) => html`<span class="chip timerchip ${expired(x) ? 'expired' : ''}"><${Icon} n="hourglass" size=${13} />${x.label}: ${expired(x) ? 'EXPIRED' : fmt(x)}</span>`)}
         <span class="spacer"></span><button class="x" title="Dismiss" onClick=${() => { t.reminderOff = true; touch(); }}>×</button></div>` : ''}
       ${cp ? html`<div class="banner concb"><b>${cp.name}</b> ${cp.dropped ? 'dropped to 0 HP while concentrating — concentration ends.' : html`took damage while concentrating — Constitution save <b>DC ${cp.dc}</b>.`}
         <span class="spacer"></span>

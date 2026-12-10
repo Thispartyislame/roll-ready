@@ -14,9 +14,11 @@ const EXCLUDED = [
 // Spells named after famous wizards appear in the SRD under generic names.
 const NAMED = /^(tasha|bigby|mordenkainen|melf|tenser|otiluke|leomund|evard|rary|drawmij|nystul|otto|aganazzar|snilloc|jallarzi|yolande)('s|s)?\s*/i;
 
-function excludedHit(q) {
+// A search that names a missing thing outright always says so; one that only starts like a missing
+// name ("arch…") says so only when nothing in the SRD matched, so it never sits above real results.
+function excludedHit(q, found) {
   if (q.length < 4) return null;
-  for (const g of EXCLUDED) for (const n of g.names) if (n.startsWith(q) || q.includes(n)) return { name: n, where: g.where };
+  for (const g of EXCLUDED) for (const n of g.names) if (q.includes(n) || (!found && n.startsWith(q))) return { name: n, where: g.where };
   return null;
 }
 
@@ -122,7 +124,7 @@ export function LookupScreen() {
   if (!cur && q && res.length) { cur = res[0].e; ct = res[0].t; }      // top hit shows without a click
   const idx = res.findIndex((r) => r.e === cur);
   const move = (dn) => { const r = res[Math.max(0, Math.min(res.length - 1, idx + dn))]; if (r) set({ sel: r.t + ':' + r.e.id, editing: false }); };
-  const gap = q ? excludedHit(q) : null;
+  const gap = q ? excludedHit(q, res.length > 0) : null;
   const named = q.match(NAMED);
   const editing = cur && cur.source !== 'SRD' && ui.editing;
 

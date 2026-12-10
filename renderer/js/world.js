@@ -179,8 +179,8 @@ function PartyBudget({ total }) {
   return html`<div class="budget">
     <div class="bnum"><small>Total XP</small><b>${total.toLocaleString()}</b></div>
     <div class="bnum diff ${lab.toLowerCase().replace(/\s+/g, '-')}"><small>Difficulty</small><b>${lab}</b></div>
-    <label>Party of <input type="number" min="1" max="12" value=${c.party_size} onInput=${(ev) => edit('campaign', c, { party_size: Math.max(1, num(ev.target.value) || 1) })} /></label>
-    <label>at level <input type="number" min="1" max="20" value=${c.party_level} onInput=${(ev) => edit('campaign', c, { party_level: Math.max(1, Math.min(20, num(ev.target.value) || 1)) })} /></label>
+    <label>Party of <input type="number" min="1" max="12" value=${c.party_size} onInput=${(ev) => ev.target.value !== '' && edit('campaign', c, { party_size: Math.max(1, Math.min(12, num(ev.target.value) || 1)) })} /></label>
+    <label>at level <input type="number" min="1" max="20" value=${c.party_level} onInput=${(ev) => ev.target.value !== '' && edit('campaign', c, { party_level: Math.max(1, Math.min(20, num(ev.target.value) || 1)) })} /></label>
     <div class="btiers">${TIERS.map(([k, l]) => html`<span class=${total && total <= b[k] ? 'fits' : ''}>${l} ≤ ${b[k].toLocaleString()}</span>`)}
       <a onClick=${() => go('settings', null, { section: 'thresholds' })} title="Edit the XP budget table">edit</a></div>
   </div>`;
@@ -248,8 +248,8 @@ export function PartyScreen() {
   </section>
   <section><h2>Encounter difficulty <small>used by the encounter builder</small></h2>
     <div class="budget plainb">
-      <label>Party of <input type="number" min="1" max="12" value=${c.party_size} onInput=${(ev) => edit('campaign', c, { party_size: Math.max(1, num(ev.target.value) || 1) })} /></label>
-      <label>at level <input type="number" min="1" max="20" value=${c.party_level} onInput=${(ev) => edit('campaign', c, { party_level: Math.max(1, Math.min(20, num(ev.target.value) || 1)) })} /></label>
+      <label>Party of <input type="number" min="1" max="12" value=${c.party_size} onInput=${(ev) => ev.target.value !== '' && edit('campaign', c, { party_size: Math.max(1, Math.min(12, num(ev.target.value) || 1)) })} /></label>
+      <label>at level <input type="number" min="1" max="20" value=${c.party_level} onInput=${(ev) => ev.target.value !== '' && edit('campaign', c, { party_level: Math.max(1, Math.min(20, num(ev.target.value) || 1)) })} /></label>
       ${list.length && list.length !== c.party_size ? html`<button onClick=${() => edit('campaign', c, { party_size: list.length })}>Use party size (${list.length})</button>` : ''}
     </div>
   </section></div>`;

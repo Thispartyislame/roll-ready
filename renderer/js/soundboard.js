@@ -5,6 +5,8 @@
 import { html, useState, useEffect, S, notify, call, create, edit, del, go, toast, byId, setKv, WEB, mediaUrl } from './lib.js';
 export { mediaUrl };
 import { Field, Empty, useHotkey } from './components.js';
+import { pushPublic } from './combat.js';
+import { Icon } from './icons.js';
 
 const KEYS = '1234567890';
 const COLORS = [['', 'Plain'], ['blue', 'Blue'], ['violet', 'Violet'], ['good', 'Green'], ['orange', 'Orange'], ['bad', 'Red']];
@@ -15,6 +17,7 @@ export const buttons = () => [...S.c.sound_button].sort((a, b) => a.sort_order -
 // ---------------------------------------------------------------- playing
 const playing = new Map();      // button id -> { audio, timer, token, fading, scene }
 let onScreen = null;            // { id, token }: what is on the player view — a button id, or "pic:npc:12" for a revealed picture
+let starting = null;            // the scene whose members are being started right now
 export const isPlaying = (id) => playing.has(id);
 const isScene = (b) => b.channel === 'scene';
 export const membersOf = (b) => (Array.isArray(b.members) ? b.members : []).map((id) => byId('sound_button', id)).filter((m) => m && !isScene(m));
@@ -25,7 +28,13 @@ const level = (b) => Math.max(0, Math.min(1, ((b.volume ?? 100) / 100) * (channe
 export function setChannelVolume(channel, value) {
   setKv('sbVolume', { ...channelVolumes(), [channel]: value });
   for (const [id, p] of playing) { const b = byId('sound_button', id); if (b && p.audio && !p.fading) p.audio.volume = level(b); }
+  clipVolume();
   notify();
+}
+// A clip playing on the player view has its sound there, so volume changes are sent to it.
+export function clipVolume() {
+  const p = onScreen && playing.get(onScreen.id); const b = p && byId('sound_button', onScreen.id);
+  if (b?.visual_kind === 'video') call('playerMedia', { update: true, token: onScreen.token, volume: level(b) });
 }
 // Move an audio element's volume to `to` over `seconds`, then call `done`. `to` may be a function,
 // read on every step, so a volume change made during a fade-in is where the fade ends up.
@@ -52,10 +61,13 @@ export function stop(id, instant) {
   if (p.audio) { p.audio.pause(); p.audio.src = ''; }
   if (onScreen?.id === id) { onScreen = null; call('playerMedia', null); }
   // A scene is over once nothing it started is still going.
-  for (const [sid, sp] of playing) if (sp.scene && !sp.members.some((m) => playing.has(m))) { clearTimeout(sp.timer); playing.delete(sid); }
+  for (const [sid, sp] of playing) if (sp.scene && sp !== starting && !sp.members.some((m) => playing.has(m))) { clearTimeout(sp.timer); playing.delete(sid); }
   notify();
 }
 export function stopAll() { for (const id of [...playing.keys()]) stop(id, true); takeDown(); }
+
+// On a tablet or phone the player view is a layer in the same page, so showing something opens it.
+const viewReady = () => { if (WEB && !S.player?.open) { pushPublic(); call('playerOpen'); S.player = { ...(S.player || {}), open: true, shown: true }; } return !!S.player?.open; };
 
 // Press a button: start it, or stop it if it is already going.
 export function fire(b) {
@@ -68,15 +80,18 @@ export function fire(b) {
     // The members are remembered as they were, so the scene can still stop them if the buttons change
     // or another campaign is opened before its time is up.
     p.scene = true; p.members = ms.map((m) => m.id); playing.set(b.id, p);
-    for (const m of ms) if (!playing.has(m.id)) fire(m);
+    starting = p;
+    try { for (const m of ms) if (!playing.has(m.id)) fire(m); } finally { starting = null; }
     if (!ms.some((m) => playing.has(m.id))) { playing.delete(b.id); notify(); return; }   // nothing in it could start
     if (b.duration > 0) p.timer = setTimeout(() => stop(b.id), b.duration * 1000);
     notify(); return;
   }
   if (!b.audio && !b.visual) return toast(`“${b.label || 'This button'}” has nothing loaded yet — add a sound, picture or video.`);
   if (b.visual) {
-    if (S.player?.open) {
-      takeDown();                                // one picture or clip on the table at a time
+    if (viewReady()) {
+      // One picture or clip on the table at a time. Within a scene that is starting, a later member's
+      // picture just replaces an earlier one's, which keeps playing its sound.
+      if (!(starting && onScreen && starting.members.includes(onScreen.id))) takeDown();
       onScreen = { id: b.id, token: p.token };
       call('playerMedia', { token: p.token, kind: b.visual_kind, url: mediaUrl(b.visual), volume: level(b), loop: !!b.loop });
     } else if (!b.audio) return toast(`${OPEN_PV} to show pictures and video.`);
@@ -105,7 +120,7 @@ export const isRevealed = (type, id) => onScreen?.id === `pic:${type}:${id}`;
 export function reveal(type, id) {
   if (isRevealed(type, id)) return takeDown();
   const file = pictureOf(type, id); if (!file) return;
-  if (!S.player?.open) return toast(`${OPEN_PV} first, then show the picture.`);
+  if (!viewReady()) return toast(`${OPEN_PV} first, then show the picture.`);
   takeDown();
   onScreen = { id: `pic:${type}:${id}`, token: Date.now() + ':pic' };
   call('playerMedia', { token: onScreen.token, kind: 'image', url: mediaUrl(file) });
@@ -118,7 +133,7 @@ export function Picture({ type, id, compact }) {
   return html`<div class="picture ${compact ? 'compact' : ''}">
     <img src=${mediaUrl(file)} alt="" />
     <div class="picbtns">
-      <button class=${shown ? 'on' : ''} onClick=${() => reveal(type, id)} title="Puts this picture on the player view until you hide it">${shown ? '■ Hide from players' : '▶ Show to players'}</button>
+      <button class=${shown ? 'on' : ''} onClick=${() => reveal(type, id)} title="Puts this picture on the player view until you hide it"><${Icon} n=${shown ? 'stop' : 'play'} size=${14} />${shown ? 'Hide from players' : 'Show to players'}</button>
       ${shown ? html`<span class="chip conc">On the player view</span>` : ''}
       ${compact ? '' : html`<button onClick=${pick}>Replace…</button><button class="danger ghost" onClick=${() => { if (shown) takeDown(); setKv(`img:${type}:${id}`, ''); notify(); }}>Remove</button>`}
     </div></div>`;
@@ -139,7 +154,7 @@ let lastPush = '';
 export function BoardSync() {
   useEffect(() => {
     if (!S.cid) return;
-    if (onScreen && !S.player?.open) { const id = onScreen.id; onScreen = null; if (playing.has(id) && !playing.get(id).audio) stop(id, true); else notify(); }
+    if (onScreen && !S.player?.open) { const id = onScreen.id; onScreen = null; const p = playing.get(id); if (p && (!p.audio || (p.audio.ended && !p.audio.loop))) stop(id, true); else notify(); }
     const state = { theme: window.rrTheme.resolved(), playing: [...playing.keys()],
       buttons: buttons().map((b) => ({ id: b.id, label: b.label, color: b.color, audio: !!b.audio, visual: b.visual ? b.visual_kind : '', duration: b.duration, scene: isScene(b) ? membersOf(b).length : 0, music: b.channel === 'music' })) };
     const json = JSON.stringify(state);
@@ -149,7 +164,9 @@ export function BoardSync() {
 }
 
 // ---------------------------------------------------------------- screen
-const what = (b) => (isScene(b) ? `▦ scene · ${membersOf(b).length}` : [b.audio ? (b.channel === 'music' ? '♫' : '🔊') : '', b.visual_kind === 'image' ? '🖼' : b.visual_kind === 'video' ? '🎬' : ''].join(' ').trim());
+// What a button holds, as small icons (a scene shows how many buttons it starts).
+const what = (b) => (isScene(b) ? html`<${Icon} n="scene" size=${13} /> scene · ${membersOf(b).length}`
+  : html`${b.audio ? html`<${Icon} n=${b.channel === 'music' ? 'music' : 'sound'} size=${13} />` : ''}${b.visual_kind === 'image' || b.visual_kind === 'video' ? html`<${Icon} n=${b.visual_kind} size=${13} />` : ''}`);
 const empty = (b) => (isScene(b) ? !membersOf(b).length : !b.audio && !b.visual);
 
 function Editor({ b, index, count }) {
@@ -181,7 +198,7 @@ function Editor({ b, index, count }) {
       ${file('audio', 'audio', 'Sound', 'No sound')}
       ${file('visual', 'visual', 'Picture or video', 'Nothing to show')}
       ${b.visual_kind === 'image' ? html`<div class="sbpreview wide"><img src=${mediaUrl(b.visual)} alt="" /></div>` : ''}
-      <${Field} label=${`Volume ${b.volume ?? 100}%`}><input type="range" min="0" max="100" step="5" value=${b.volume ?? 100} onInput=${(e) => set({ volume: Number(e.target.value) })} /><//>
+      <${Field} label=${`Volume ${b.volume ?? 100}%`}><input type="range" min="0" max="100" step="5" value=${b.volume ?? 100} onInput=${(e) => { set({ volume: Number(e.target.value) }); const p = playing.get(b.id); if (p?.audio && !p.fading) p.audio.volume = level(b); clipVolume(); }} /><//>
       <${Field} label="Fade in and out" hint="seconds"><input type="number" min="0" max="30" value=${b.fade || ''} placeholder="none"
         onInput=${(e) => set({ fade: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} /><//>`}
       <${Field} label="Disappear after" hint="seconds; leave empty for no limit"><input type="number" min="0" value=${b.duration || ''} placeholder="no limit"
@@ -193,8 +210,8 @@ function Editor({ b, index, count }) {
       : html`${b.visual ? 'The picture or video shows on the player view. ' : ''}${b.duration ? `It stops and disappears after ${b.duration} seconds.`
       : b.visual_kind === 'image' ? 'With no time limit, the picture stays until you press the button again.' : b.visual_kind === 'video' && !b.loop ? 'The video closes when it ends.' : b.loop ? 'It plays until you press the button again.' : 'The sound plays once.'}`}</p>
     <div class="rowbtns">
-      <button onClick=${() => move(-1)} disabled=${index === 0} title="Move earlier">←</button><button onClick=${() => move(1)} disabled=${index === count - 1} title="Move later">→</button>
-      <button onClick=${() => fire(b)}>${isPlaying(b.id) ? '■ Stop' : '▶ Try it'}</button>
+      <button onClick=${() => move(-1)} disabled=${index === 0} title="Move earlier" aria-label="Move earlier"><${Icon} n="prev" size=${14} /></button><button onClick=${() => move(1)} disabled=${index === count - 1} title="Move later" aria-label="Move later"><${Icon} n="next" size=${14} /></button>
+      <button onClick=${() => fire(b)}><${Icon} n=${isPlaying(b.id) ? 'stop' : 'play'} size=${14} />${isPlaying(b.id) ? 'Stop' : 'Try it'}</button>
       <span class="spacer"></span>
       <button class="danger ghost" onClick=${() => { stop(b.id); del('sound_button', b); }}>Delete button</button>
     </div>
@@ -218,7 +235,7 @@ export function SoundboardScreen() {
       <span class="spacer"></span>
       ${[['music', 'Music'], ['effect', 'Effects']].map(([k, l]) => html`<label class="sbvol" title=${`${l} volume, on top of each button's own`}>${l}
         <input type="range" min="0" max="100" step="5" value=${vol[k]} onInput=${(e) => setChannelVolume(k, Number(e.target.value))} /><span>${vol[k]}%</span></label>`)}
-      <button onClick=${stopAll} disabled=${!playing.size && !onScreen} title="Stop every sound and take down the picture (Esc)">■ Stop all</button>
+      <button onClick=${stopAll} disabled=${!playing.size && !onScreen} title="Stop every sound and take down the picture (Esc)"><${Icon} n="stop" size=${14} />Stop all</button>
       ${WEB ? '' : html`<button class=${S.player?.board ? 'on' : ''} onClick=${toggleBoard} title="A small window of these buttons that stays on top of other windows (Ctrl+Shift+B)">${S.player?.board ? 'Close pop-out board' : 'Pop out board'}</button>`}
       <button class=${editing ? 'on' : ''} onClick=${() => { setEditing(!editing); setSel(null); }}>${editing ? '✓ Done editing' : '✎ Edit buttons'}</button>
     </div>
@@ -228,7 +245,7 @@ export function SoundboardScreen() {
           onClick=${() => (editing ? setSel(b.id) : fire(b))} title=${editing ? 'Edit this button' : isPlaying(b.id) ? 'Playing — press to stop' : 'Press to play'}>
           <span class="sbkey">${n < 10 ? html`<kbd>${KEYS[n]}</kbd>` : ''}<i>${what(b)}</i>${b.duration ? html`<small>${b.duration}s</small>` : ''}</span>
           <span class="sblabel">${b.label || 'New button'}</span>
-          <span class="sbstate">${isPlaying(b.id) ? (playing.get(b.id).fading ? '■ Fading out' : '■ Playing') : ''}</span>
+          <span class="sbstate">${isPlaying(b.id) ? html`<${Icon} n="stop" size=${11} />${playing.get(b.id).fading ? 'Fading out' : 'Playing'}` : ''}</span>
         </button>`)}
         ${editing || !list.length ? html`<button class="sbbtn add" onClick=${() => add('effect')}><span class="sblabel">+ Add a button</span></button>` : ''}
         ${editing && list.some((b) => !isScene(b)) ? html`<button class="sbbtn add" onClick=${() => add('scene')} title="One button that starts several others at once"><span class="sblabel">+ Add a scene</span></button>` : ''}

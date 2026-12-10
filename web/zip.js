@@ -65,7 +65,7 @@ export async function readZip(blob) {
       const e = entries.get(name); if (!e) throw new Error('Missing from the backup: ' + name);
       const start = e.offset + 30 + v.getUint16(e.offset + 26, true) + v.getUint16(e.offset + 28, true);
       const body = buf.subarray(start, start + e.csize);
-      const data = e.method === 8 ? await inflate(body) : e.method === 0 ? body : null;
+      const data = e.method === 8 ? await inflate(body) : e.method === 0 ? body.slice() : null;   // a copy, not a view that would keep the whole zip alive
       if (!data) throw new Error('The backup uses a kind of compression this app can\'t read.');
       if (crc32(data) !== e.crc) throw new Error('The backup file is damaged (' + name + ').');
       return data;

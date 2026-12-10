@@ -142,12 +142,16 @@ What's different from the computer version:
 - **Your data stays on that device**, separate from any computer. To move a campaign between a
   computer and an iPad (either way), make a backup on one (Settings → Your data → **Back up
   everything…**) and restore it on the other; the backup file is the same on both. On the iPad, the
-  backup opens the Share sheet: choose **Save to Files**, AirDrop or email.
+  backup opens the Share sheet: choose **Save to Files**, AirDrop or email. (If making the file took
+  a moment, Roll Ready asks you to tap **Save…** once more first; Safari needs a fresh tap.)
+- **Restoring** keeps a safety copy of what was there before. Settings → Your data offers to save
+  it, or remove it to free up space.
 - **Deleting the Home Screen icon, or clearing Safari's website data, deletes everything in Roll
   Ready on that device.** Back up now and then.
 - **The player view** fills the iPad's screen instead of opening a second window. Tap **Back to GM**
-  to return. To show it on a TV, use AirPlay screen mirroring, then show the player view when you
-  want the players to see it.
+  to return; it keeps its place, and **Show player view** brings it back. Showing a picture (from an
+  entry or the soundboard) brings it up by itself. To show it on a TV, use AirPlay screen
+  mirroring. **Close player view** in the tracker's Player view menu ends it.
 - **No pop-outs**: the soundboard and dice roller don't pop out into their own windows.
 - **Sounds** play even with the ringer switch on silent. Keep Roll Ready open while it plays; iOS
   pauses web apps in the background.
@@ -305,9 +309,10 @@ The tracker (**Ctrl+I**) is built for the middle of a fight: everything is one c
 ### Damage, healing and conditions
 
 - **Damage:** type a number in the **dmg** box and press **Enter**, or press **D** to jump to the
-  selected combatant's box. **Heal:** type `+5`, use the **+** button, or press **H**.
+  selected combatant's box. You can also type a roll or a sum, like `2d6+3`: it's rolled and the
+  total is applied. **Heal:** type `+5`, use the **+** button, or press **H**.
 - The health bar turns amber and a **Bloodied** tag appears at half HP or below.
-- **Conditions:** open a combatant's ☰ menu, or press **C**, then click a condition or press the
+- **Conditions:** open a combatant's menu (the three-line button), or press **C**, then click a condition or press the
   key shown beside it. Exhaustion counts up in levels. Click a condition chip to remove it, and
   hover over one to read its rules.
 
@@ -427,7 +432,8 @@ sessions; **Clear** empties it.
 
 Timers belong to the campaign and keep running across restarts.
 
-The **stopwatch** (00:00 in the top bar) is separate: **Ctrl+T** starts and pauses it, ↺ resets it.
+The **stopwatch** (00:00 in the top bar) is separate: **Ctrl+T** starts and pauses it, and the reset button sets it back to zero (the command palette has
+both too). On a phone or a narrow iPad screen it only appears in the top bar once it's started.
 
 ---
 

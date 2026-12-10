@@ -36,7 +36,7 @@ export function tickRounds(delta) {
     if (t.unit !== 'rounds' || !t.running) continue;
     const was = t.remaining;
     edit('timer', t, { remaining: Math.max(0, Math.min(t.duration, t.remaining - delta)) });
-    if (was > 0 && t.remaining === 0) toast(`⏳ ${t.label}${t.combatant_name ? ' on ' + t.combatant_name : ''} has expired.`);
+    if (was > 0 && t.remaining === 0) toast(`${t.label}${t.combatant_name ? ' on ' + t.combatant_name : ''} has expired.`);
   }
 }
 
@@ -61,7 +61,7 @@ function useTicker() {
         if (expired(t) && !announced.has(t.id)) {
           announced.add(t.id);
           edit('timer', t, { remaining: 0, running: 0 });
-          toast(`⏳ ${t.label}${t.combatant_name ? ' on ' + t.combatant_name : ''} has expired.`);
+          toast(`${t.label}${t.combatant_name ? ' on ' + t.combatant_name : ''} has expired.`);
         }
       }
       if (live) tick((n) => n + 1);
@@ -76,7 +76,7 @@ export function TimerChips({ combatantId }) {
   const list = combatantId === undefined ? S.c.timer : timersFor(combatantId);
   return list.map((t) => html`<span key=${t.id} class="chip timerchip ${expired(t) ? 'expired' : ''}" title=${expired(t) ? 'Expired — click to clear' : 'Click to open timers'}
     onClick=${(e) => { e.stopPropagation(); if (expired(t)) del('timer', t, { ask: false }); else toggleTimers(true); }}>
-    ⏳ ${t.label}${combatantId === undefined && t.combatant_name ? ` (${t.combatant_name})` : ''}: ${expired(t) ? 'EXPIRED' : fmt(t)}</span>`);
+    <${Icon} n="hourglass" size=${13} />${t.label}${combatantId === undefined && t.combatant_name ? ` (${t.combatant_name})` : ''}: ${expired(t) ? 'EXPIRED' : fmt(t)}</span>`);
 }
 
 const ui = { open: false, focus: 0 };
@@ -113,8 +113,8 @@ export function Timers({ combatants }) {
         <span class="tptime">${expired(t) ? 'EXPIRED' : fmt(t)}</span>
         ${t.unit === 'rounds'
           ? html`<button title="One round less" onClick=${() => edit('timer', t, { remaining: Math.max(0, t.remaining - 1) })}>−</button><button title="One round more" onClick=${() => edit('timer', t, { remaining: t.remaining + 1, duration: Math.max(t.duration, t.remaining + 1) })}>+</button>`
-          : html`<button title=${t.running ? 'Pause' : 'Resume'} disabled=${expired(t)} onClick=${() => (t.running ? pause(t) : resume(t))}>${t.running ? '❚❚' : '▶'}</button>`}
-        <button title="Restart from the full length" onClick=${() => { announced.delete(t.id); restart(t); }}>↺</button>
+          : html`<button title=${t.running ? 'Pause' : 'Resume'} disabled=${expired(t)} onClick=${() => (t.running ? pause(t) : resume(t))}>aria-label=${t.running ? 'Pause' : 'Resume'}><${Icon} n=${t.running ? 'pause' : 'play'} size=${14} /></button>`}
+        <button title="Restart from the full length" onClick=${() => { announced.delete(t.id); restart(t); }} aria-label="Restart"><${Icon} n="reset" size=${14} /></button>
         <button class="x" title="Remove" onClick=${() => del('timer', t, { ask: false })}>×</button>
       </div>`)}
       ${!list.length ? html`<div class="muted pad">No timers running. Round timers tick down when the initiative tracker starts a new round.</div>` : ''}

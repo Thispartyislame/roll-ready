@@ -84,6 +84,9 @@ build:web`, default `dist-web/`) copies the renderer and data, adds `web/*` as `
 `src/schema.js` + `src/db.js` unchanged into `js/web/store.js`, writes `index.html` (web CSP),
 `player.html` and `sw.js` (cache list + version hash). The build never deletes files.
 
+- Recording chunks are stored one per key in the `chunks` store and joined on stop (or at the next
+  start-up if the app died mid-recording). A restore runs in one IndexedDB transaction and keeps the
+  previous data as a zip under `files/before-restore` (Settings → Your data).
 - `web/platform.js` stands in for `main.js` + `preload.js`: it defines `window.dm` (with
   `web: true`) over the same method names. SQLite is sql.js (WASM, pinned devDependency 1.13.0)
   through the `DatabaseSync` shim in `web/env.js`; the database bytes, media and recordings live in
@@ -99,7 +102,8 @@ build:web`, default `dist-web/`) copies the renderer and data, adds `web/*` as `
 - Responsive CSS at the end of `styles.css`: ≤999px nav becomes a drawer (☰), ≤640px phone layout
   (one pane at a time via `.two.picked` + Back button, two-line tracker rows, bottom sheets).
   The desktop window is never under 1000px wide, so these never apply there.
-- Tests: scratchpad `w3.js` (functional, emulated iPad, needs a web build served on :8765) and
+- Tests: scratchpad `w3.js` (functional, emulated iPad, needs a web build served on :8765),
+  `w5.js` (edits survive the app being hidden then killed), `w6.js` (second sweep regressions) and
   `w2.js` (phone walkthrough + screenshots). Only emulated Chromium was tested, not real Safari.
 
 ## User guide
@@ -140,3 +144,4 @@ run things; fixes are made afterwards, outside the sweep. `.claude/workflows/bug
 whole sweep (hunters in parallel, each hunter's list handed to the verifier); start it by asking for
 "the bug-sweep workflow"; `args.hunters` (a list of agent names) narrows it to some areas. When a new file or area is added, give it to one hunter's role file.
 The first sweep (36 confirmed bugs, all fixed) has a regression test: scratchpad `t12.js`.
+The second sweep (web, UI, media and combat hunters: 28 confirmed, all fixed) has `w6.js`.

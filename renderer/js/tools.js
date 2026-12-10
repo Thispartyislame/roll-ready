@@ -19,16 +19,17 @@ export const hooks = { note: () => {}, quickRoll: () => {} };
 // Lives outside any screen, so it keeps counting while you flip around.
 const tm = { running: false, since: 0, banked: 0 };
 const elapsed = () => tm.banked + (tm.running ? Date.now() - tm.since : 0);
+export function resetTimer() { tm.running = false; tm.banked = 0; notify(); }
 export function toggleTimer() { if (tm.running) { tm.banked = elapsed(); tm.running = false; } else { tm.since = Date.now(); tm.running = true; } notify(); }
 export function Timer() {
   const [, tick] = useState(0);
   useEffect(() => { const i = setInterval(() => tm.running && tick((n) => n + 1), 250); return () => clearInterval(i); }, []);
   const s = Math.floor(elapsed() / 1000);
   const mm = String(Math.floor(s / 60)).padStart(2, '0'); const ss = String(s % 60).padStart(2, '0');
-  return html`<div class="timer ${tm.running ? 'run' : ''}" title="Stopwatch (Ctrl+T starts and pauses). For countdowns, use Timers.">
+  return html`<div class="timer ${tm.running ? 'run' : ''} ${!tm.running && !tm.banked ? 'idle' : ''}" title="Stopwatch (Ctrl+T starts and pauses). For countdowns, use Timers.">
     <span class="tdisp">${mm}:${ss}</span>
     <button onClick=${toggleTimer} title=${tm.running ? 'Pause' : 'Start'} aria-label=${tm.running ? 'Pause' : 'Start'}><${Icon} n=${tm.running ? 'pause' : 'play'} size=${15} /></button>
-    <button onClick=${() => { tm.running = false; tm.banked = 0; notify(); }} title="Reset" aria-label="Reset"><${Icon} n="reset" size=${15} /></button>
+    <button onClick=${resetTimer} title="Reset" aria-label="Reset"><${Icon} n="reset" size=${15} /></button>
   </div>`;
 }
 
@@ -48,6 +49,7 @@ function actions() {
     ...(WEB ? [] : [{ name: S.player?.dice ? 'Close the pop-out dice roller' : 'Pop out the dice roller', hint: 'its own window, for another screen', words: 'dice roll window second monitor', run: () => (S.player?.dice ? call('diceClose') : popOutDice()) }]),
     { name: 'Start a timer', hint: 'countdown in rounds or minutes', words: 'countdown new timer', run: () => toggleTimers(true) },
     { name: 'Start or pause the stopwatch', hint: 'Ctrl+T', words: 'timer', run: toggleTimer },
+    { name: 'Reset the stopwatch', hint: '', words: 'timer clear zero', run: resetTimer },
     { name: 'New note', hint: 'Ctrl+J', words: 'write session log', run: async () => { if (!activeSession()) await startSession(); hooks.note(); } },
     { name: 'Emergency NPC', hint: 'Ctrl+N', words: 'generate random character name', run: () => toggleEmergency(true) },
     { name: WEB ? 'Show player view' : 'Pop out player view', hint: 'Ctrl+Shift+P', words: 'second monitor screen window display', run: () => popOutPlayer() },
@@ -204,6 +206,18 @@ function Thresholds() {
   </section>`;
 }
 
+// Web: the copy a restore keeps of what was there before (the desktop keeps it as a file in a folder).
+function SafetyCopy() {
+  const [copy, setCopy] = useState(null);
+  const look = () => call('safetyCopy').then(setCopy).catch(() => {});
+  useEffect(() => { look(); }, []);
+  if (!copy) return '';
+  const when = new Date(copy.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return html`<p class="muted">Safety copy from before the restore on ${when} (${(copy.bytes / 1048576).toFixed(1)} MB).
+    ${' '}<button onClick=${() => call('safetySave').catch((e) => toast(e.message))}>Save it…</button>
+    ${' '}<button class="ghost" onClick=${() => call('safetyRemove').then(look)}>Remove it</button></p>`;
+}
+
 export function SettingsScreen() {
   const c = S.campaigns.find((x) => x.id === S.cid);
   const [openCond, setOpenCond] = useState(null);
@@ -253,6 +267,7 @@ export function SettingsScreen() {
       <div class="rowbtns"><button class="primary" onClick=${backup}>Back up everything…</button><button onClick=${restore}>Restore from a backup…</button></div>
       <p class="muted">${S.kv.lastBackup ? `Last backup: ${new Date(S.kv.lastBackup.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} — ${S.kv.lastBackup.file}` : 'No backup made yet.'}
         ${' '}A backup is a single .zip with all of it. Restoring replaces everything here with the backup, after saving a safety copy of what you have now.</p>
+      ${WEB ? html`<${SafetyCopy} />` : ''}
     </section>
     <section><h2>About & credits</h2>
       <p>Roll Ready 2.0 — a local-first helper for game masters. 5E compatible (2024 rules).</p>

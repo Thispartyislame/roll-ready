@@ -190,10 +190,18 @@ class Store {
       if (id) {
         if (present.length) this.run(`UPDATE ${type} SET ${present.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, ...vals, id);
       } else {
-        const r = present.length
-          ? this.run(`INSERT INTO ${type} (${present.join(', ')}) VALUES (${present.map(() => '?').join(', ')})`, ...vals)
-          : this.run(`INSERT INTO ${type} DEFAULT VALUES`);
-        id = Number(r.lastInsertRowid);
+        // Session ids are never reused: recordings are filed under "s<id>-…", so a new session must
+        // not inherit a deleted one's audio.
+        if (type === 'session') {
+          id = Math.max(this.kvGet('sessionIdHigh') || 0, this.get('SELECT MAX(id) AS m FROM session')?.m || 0) + 1;
+          this.run(`INSERT INTO session (${['id', ...present].join(', ')}) VALUES (${['?', ...present.map(() => '?')].join(', ')})`, id, ...vals);
+          this.kvSet('sessionIdHigh', id);
+        } else {
+          const r = present.length
+            ? this.run(`INSERT INTO ${type} (${present.join(', ')}) VALUES (${present.map(() => '?').join(', ')})`, ...vals)
+            : this.run(`INSERT INTO ${type} DEFAULT VALUES`);
+          id = Number(r.lastInsertRowid);
+        }
       }
       for (const [field, [table, own, other]] of Object.entries(def.links || {})) {
         if (!Array.isArray(obj[field])) continue;

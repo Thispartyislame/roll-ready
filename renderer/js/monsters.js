@@ -86,7 +86,7 @@ function MonsterEditor({ m }) {
       <${Field} label="Speed" wide>${T('speed', '30 ft., Fly 60 ft.')}<//>
     </div>
     <div class="grid six">${AB.map((a) => html`<${Field} label=${a.toUpperCase()}><input type="number" value=${d.abilities?.[a] ?? 10}
-      onInput=${(e) => set('abilities', { ...(d.abilities || {}), [a]: Number(e.target.value) || 10 })} /><//>`)}</div>
+      onInput=${(e) => e.target.value !== '' && set('abilities', { ...(d.abilities || {}), [a]: Math.max(0, Math.min(30, Math.round(Number(e.target.value)) || 0)) })} /><//>`)}</div>
     <div class="grid">
       <${Field} label="Saving throws" hint="only the proficient ones"><input value=${savesText(d)} placeholder="Dex +5, Wis +3"
         onInput=${(e) => edit('monster', m, { data: { ...m.data, saves: undefined, saves_text: e.target.value } })} /><//>

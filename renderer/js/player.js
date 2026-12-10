@@ -54,8 +54,11 @@
   // A picture or clip the GM is showing the table. It covers the list until the GM takes it down, its time
   // limit runs out, or (for a clip) it ends.
   const stage = document.getElementById('media');
+  let shown = null;          // { token, node }
   window.table.onMedia((m) => {
-    stage.textContent = '';
+    // A volume change for the clip already playing (the GM moved a volume slider).
+    if (m?.update) { if (shown?.token === m.token && shown.node.tagName === 'VIDEO') shown.node.volume = Math.max(0, Math.min(1, Number(m.volume) || 0)); return; }
+    stage.textContent = ''; shown = null;
     if (!m) { stage.hidden = true; return; }
     let node;
     if (m.kind === 'video') {
@@ -66,6 +69,7 @@
     } else { node = document.createElement('img'); node.alt = ''; }
     node.src = m.url;
     stage.append(node); stage.hidden = false;
+    shown = { token: m.token, node };
   });
 
   // Controls and the cursor fade away when the mouse is still, so a shared screen stays clean.

@@ -36,7 +36,10 @@ async function begin() {
     const length = Date.now() - R.started; const sid = R.sessionId;
     stream.getTracks().forEach((t) => t.stop());
     // The note first: when the window is closing, it closes as soon as the file is stopped.
-    if (byId('session', sid)) await create('note', { session_id: sid, created_at: new Date().toISOString(), body: `🎙 Recorded ${spoken(length)} of audio: ${file}`, npc_ids: [], quest_ids: [] }).catch(() => {});
+    const note = { session_id: sid, created_at: new Date().toISOString(), body: `🎙 Recorded ${spoken(length)} of audio: ${file}`, npc_ids: [], quest_ids: [] };
+    // If another campaign was opened meanwhile, the session isn't in memory: the note goes straight to the file.
+    if (byId('session', sid)) await create('note', note).catch(() => {});
+    else await call('save', 'note', note).catch(() => {});        // fails only if the session itself was deleted
     await call('recStop');
     R.rec = null; R.stream = null; R.file = null;
     toast(`Recording saved (${spoken(length)}). Find it under Sessions & notes.`);

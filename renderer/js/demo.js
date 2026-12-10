@@ -45,12 +45,13 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const objs = (v) => arr(v).filter((x) => x && typeof x === 'object' && !Array.isArray(x));   // a list of entries, minus anything malformed
 const okRef = (r) => (typeof r === 'string' && r !== '') || Number.isFinite(r);
 
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(n)));
 export async function buildCampaign(d, { media }) {
   const want = str(d.campaign.name).trim() || 'Imported campaign';
   let name = want;
   for (let i = 2; S.campaigns.some((c) => c.name === name); i++) name = `${want} (${i})`;
   const c = await call('save', 'campaign', { name, system: str(d.campaign.system), notes: str(d.campaign.notes),
-    party_level: num(d.campaign.party_level) ?? 1, party_size: num(d.campaign.party_size) ?? 4 });
+    party_level: clamp(num(d.campaign.party_level) ?? 1, 1, 20), party_size: clamp(num(d.campaign.party_size) ?? 4, 1, 12) });
   const before = S.cid;
   S.campaigns.push(c);
   await openCampaign(c.id);
@@ -100,7 +101,7 @@ async function fill(d, c, media) {
   const byName = (type, n) => S.c[type].find((x) => (x.name || x.title) === n);
   let notes = 0; let last = null;
   for (const s of objs(d.sessions)) {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(str(s.date)) ? s.date : '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(str(s.date)) ? str(s.date) : '';
     const row = await create('session', { date, title: str(s.title), summary: str(s.summary), encounter_ids: ids('encounter', s.encounters) });
     put('session', s, row); last = row;
     for (const pair of arr(s.notes)) {
@@ -126,7 +127,8 @@ async function fill(d, c, media) {
     const row = await create('sound_button', fields);
     put('sb', b, row);
   }
-  const pins = arr(d.pins).filter(Array.isArray).map(([t, n]) => ({ t, id: (t === 'monster' ? S.monsters : S.rules).find((x) => x.name === n)?.id })).filter((p) => p.id);
+  const PIN = { monster: S.monsters, spell: S.spells, rule: S.rules, item: S.items };
+  const pins = arr(d.pins).filter((p) => Array.isArray(p) && Object.hasOwn(PIN, p[0])).map(([t, n]) => ({ t, id: PIN[t].find((x) => x.name === str(n))?.id })).filter((p) => p.id);
   await setKv('pins:' + c.id, pins);
   notify();
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;

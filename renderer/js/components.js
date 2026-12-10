@@ -72,7 +72,12 @@ export function Links({ type, ids, onChange, onCreate, placeholder }) {
     ${ids.map((id) => html`<${Ref} key=${id} type=${type} id=${id} onRemove=${() => onChange(ids.filter((x) => x !== id))} />`)}
     <${Picker} options=${opts} placeholder=${placeholder || 'Add…'} keepOpen
       onPick=${(o) => onChange([...ids, o.id])}
-      onCreate=${onCreate ? async (name) => { const e = await onCreate(name); onChange([...ids, e.id]); } : null} />
+      onCreate=${onCreate ? async (name) => {
+        // Typing the name of something already there links it instead of making a second one.
+        const have = listOf(type).find((e) => label(e).trim().toLowerCase() === name.trim().toLowerCase());
+        if (have) { if (!ids.includes(have.id)) onChange([...ids, have.id]); return; }
+        const e = await onCreate(name); onChange([...ids, e.id]);
+      } : null} />
   </div>`;
 }
 

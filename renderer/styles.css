@@ -474,6 +474,8 @@ button.block:has(> .ico) { display: flex; justify-content: center; }
 .menubtn, .backbtn, .navscrim { display: none; }
 html.web body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--nav); }
 html.web .app { background: var(--bg); }
+.savefile { width: min(420px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; padding: 18px 20px; box-shadow: 0 14px 48px var(--shadow); } .savefile p { overflow-wrap: anywhere; }
+.webplayer[hidden] { display: none; }
 .webplayer { position: fixed; inset: 0; z-index: 200; background: var(--bg); }
 .webplayer iframe { width: 100%; height: 100%; border: 0; display: block; }
 .webplayer-back { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); opacity: .75; }
@@ -495,7 +497,7 @@ html.web .app { background: var(--bg); }
   .navopen nav { transform: none; }
   .navopen .navscrim { display: block; position: fixed; inset: 0; z-index: 84; background: var(--scrim); }
   header { flex-wrap: wrap; row-gap: 6px; }
-  header .timer { display: none; }
+  header .timer.idle { display: none; }   /* shown once started (palette or Ctrl+T), so its time and Reset stay reachable */
   .two { grid-template-columns: 260px 1fr; }
   .lookup .two { grid-template-columns: 280px 1fr; }
   .lkbar { flex-wrap: wrap; }

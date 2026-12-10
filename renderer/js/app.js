@@ -41,7 +41,7 @@ const SAVE = { saving: 'Saving…', saved: 'All changes saved', failed: 'Last ch
 const THEMES = { auto: ['contrast', 'Theme: system'], dark: ['moon', 'Theme: dark'], light: ['sun', 'Theme: light'] };
 const nextTheme = () => setTheme({ auto: 'dark', dark: 'light', light: 'auto' }[themeChoice()] || 'auto');
 
-const togglePlayer = () => (S.player?.open ? call('playerClose') : popOutPlayer());
+const togglePlayer = () => (WEB ? (S.player?.shown ? call('playerHide') : popOutPlayer()) : S.player?.open ? call('playerClose') : popOutPlayer());
 
 function App() {
   useStore();
@@ -122,7 +122,7 @@ S.player = { open: false, theme: 'auto' };
 window.dm.onPlayerStatus((status) => { S.player = status; notify(); });
 window.dm.onBoardEvent(onBoardEvent);
 window.dm.onDiceEvent(onDiceEvent);
-if (WEB) window.dm.onSaveFailed(() => toast('Couldn\'t save to this device\'s storage. Make a backup from Settings, then free up some space.', { ms: 10000 }));
+if (WEB) window.dm.onSaveFailed((e) => toast(e?.detail === 'recording' ? 'The recording couldn\'t be saved to this device\'s storage, so it may be cut short. Stop it, then free up some space.' : 'Couldn\'t save to this device\'s storage. Make a backup from Settings, then free up some space.', { ms: 10000 }));
 
 render(html`<${App} />`, document.getElementById('root'));
 // If loading ever fails, say so on screen instead of leaving an empty window.

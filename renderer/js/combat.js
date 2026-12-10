@@ -150,13 +150,13 @@ export function withUndo(msg, change) {
   const key = 'tracker:' + S.cid;
   const before = JSON.stringify(tracker());
   const timers = S.c.timer.filter((x) => x.combatant_id != null).map(({ id, ...rest }) => ({ ...rest }));
-  const left = S.c.timer.map((x) => [x, x.remaining]);     // a change that moves the turn on can tick round timers
+  const left = S.c.timer.map((x) => [x.id, x.remaining]);  // a change that moves the turn on can tick round timers (by id: S.c may be reloaded)
   const cid = S.cid;
   change();
   toast(msg, { undo: async () => {
     if (S.cid !== cid) return;
     S.kv[key] = JSON.parse(before); touch();
-    for (const [x, r] of left) if (S.c.timer.includes(x) && x.remaining !== r) edit('timer', x, { remaining: r });
+    for (const [id, r] of left) { const x = S.c.timer.find((y) => y.id === id); if (x && x.remaining !== r) edit('timer', x, { remaining: r }); }
     for (const x of timers) if (!S.c.timer.some((y) => y.combatant_id === x.combatant_id && y.label === x.label)) await create('timer', x);
   } });
 }
@@ -165,8 +165,9 @@ export function withUndo(msg, change) {
 export function removeCombatant(id) {
   const t = tracker();
   if (t.turn === id) {
-    step(1);
-    if (t.turn === id) t.turn = null;       // nobody else left standing
+    // Only move on if someone else can take the turn; otherwise stepping would wrap round into a new
+    // round (ticking every round timer) and land back on the one being removed.
+    if (order(t).some((c) => c.id !== id && !isDown(c))) step(1); else t.turn = null;
   }
   t.combatants = t.combatants.filter((c) => c.id !== id);
   if (!t.combatants.length) { t.turn = null; t.round = 1; }

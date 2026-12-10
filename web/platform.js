@@ -60,8 +60,9 @@ const ready = (async () => {
     if (!used.has(file)) { await idb.del('media', file); continue; }
     addUrl(file, blob);
   }
+  // A recording the app was closed in the middle of: join the pieces that were saved.
+  for (const [file, r] of await idb.entries('rec')) if (!r.blob) await finishRec(r).catch(() => {});
   if (!saved) await persistNow();
-  navigator.storage?.persist?.().catch(() => {});
 })();
 
 function addUrl(file, blob) { const u = URL.createObjectURL(blob); urls.set(file, u); blobs.set(u, blob); return u; }
@@ -80,8 +81,15 @@ function persistNow() {
   return persisting;
 }
 const changed = () => { clearTimeout(persistTimer); persistTimer = setTimeout(persistNow, 800); };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && persistTimer) persistNow(); });
-window.addEventListener('pagehide', () => { if (persistTimer) persistNow(); });
+// iOS can end a hidden web app without warning, so on hiding everything typed is sent to the store
+// at once (the page's own short delay included) and written out, whatever is still waiting.
+const hidden = () => document.visibilityState === 'hidden';
+function flushHidden() {
+  persistNow();
+  window.dispatchEvent(new CustomEvent('rr-flush'));       // lib.js sends its pending edits; each write then persists
+}
+document.addEventListener('visibilitychange', () => { if (hidden()) flushHidden(); });
+window.addEventListener('pagehide', flushHidden);
 
 // ---------------------------------------------------------------- files in and out
 // A file chooser has to open inside the tap that asked for it, so pickers run before anything is awaited.
@@ -96,22 +104,46 @@ function pickFile(accept) {
   });
 }
 // Hand a file to the person: the share sheet where there is one (Save to Files, AirDrop…), a download otherwise.
+// Safari only opens the share sheet straight after a tap, so when making the file took a while
+// the person is asked to tap once more.
 async function saveFile(blob, name) {
   const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
   if (navigator.canShare?.({ files: [file] })) {
+    if (navigator.userActivation && !navigator.userActivation.isActive) return askToSave(file);
     try { await navigator.share({ files: [file] }); return true; }
-    catch (e) { if (e.name === 'AbortError') return false; }
+    catch (e) { if (e.name === 'AbortError') return false; if (e.name === 'NotAllowedError') return askToSave(file); }
   }
+  return download(blob, name);
+}
+function download(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
   return true;
+}
+function askToSave(file) {
+  return new Promise((ok) => {
+    const box = document.createElement('div');
+    box.className = 'overlay';
+    box.innerHTML = '<div class="savefile"><h3></h3><p class="muted"></p><div class="rowbtns"><button type="button" class="primary">Save…</button><button type="button">Cancel</button></div></div>';
+    box.querySelector('h3').textContent = 'Ready to save';
+    box.querySelector('p').textContent = file.name;
+    const [yes, no] = box.querySelectorAll('button');
+    const done = (v) => { box.remove(); ok(v); };
+    yes.addEventListener('click', () => {
+      navigator.share({ files: [file] }).then(() => done(true), (e) => done(e.name === 'AbortError' ? false : download(file, file.name)));
+    });
+    no.addEventListener('click', () => done(false));
+    document.body.append(box);
+    yes.focus();
+  });
 }
 
 async function mediaPick(want) {
   const accept = want === 'audio' ? 'audio/*' : want === 'image' ? 'image/*' : 'image/*,video/*';
   const f = await pickFile(accept);
   if (!f) return null;
+  await ready;
   const kind = kindOf(f.name, f.type);
   if (!kind || (want === 'audio') !== (kind === 'audio') || (want === 'image' && kind !== 'image')) {
     throw new Error(want === 'audio' ? 'That isn\'t a sound file this app can play.' : want === 'image' ? 'That isn\'t a picture this app can show.' : 'That isn\'t a picture or video this app can show.');
@@ -148,6 +180,15 @@ async function demoMedia(name) {
 // Recorded in the page like the desktop app; each chunk is saved as it arrives, so closing the app
 // mid-session loses at most the last few seconds.
 const rec = { file: null, record: null };
+const chunkKey = (file, n) => `${file}|${String(n).padStart(7, '0')}`;
+const audioOf = (r) => r.blob || new Blob(r.chunks || [], { type: r.type || '' });
+// Join a recording's saved pieces into one file and drop the pieces.
+async function finishRec(r) {
+  const parts = await idb.getRange('chunks', r.file + '|');
+  const done = { file: r.file, sessionId: r.sessionId, at: r.at, type: r.type, blob: new Blob([...(r.chunks || []), ...parts], { type: r.type || '' }) };
+  await idb.tx(['rec', 'chunks'], 'readwrite', (s) => { s.rec.put(done, r.file); s.chunks.delete(idb.range(r.file + '|')); });
+  return done;
+}
 async function recStart(sessionId, label, ext = 'webm', type = '') {
   await recStop();
   const t = new Date(); const p2 = (n) => String(n).padStart(2, '0');
@@ -155,7 +196,7 @@ async function recStart(sessionId, label, ext = 'webm', type = '') {
   const safe = String(label || 'Session').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) || 'Session';
   const have = new Set(await idb.keys('rec'));
   let file; for (let n = 1; ; n++) { file = `s${Number(sessionId) || 0}-${when} ${safe}${n > 1 ? ` (${n})` : ''}.${/^[a-z0-9]{1,5}$/.test(ext) ? ext : 'webm'}`; if (!have.has(file)) break; }
-  rec.file = file; rec.record = { file, sessionId: Number(sessionId) || 0, at: Date.now(), type: String(type), chunks: [] };
+  rec.file = file; rec.record = { file, sessionId: Number(sessionId) || 0, at: Date.now(), type: String(type), n: 0, bytes: 0 };
   await idb.put('rec', file, rec.record);
   return file;
 }
@@ -163,50 +204,63 @@ let recQueue = Promise.resolve();
 function recAppend(bytes) {
   if (!rec.record) return false;
   const r = rec.record;
-  r.chunks.push(new Blob([bytes], { type: r.type }));
-  recQueue = recQueue.then(() => idb.put('rec', r.file, r)).catch(() => {});
+  const n = r.n++; const chunk = new Blob([bytes], { type: r.type }); r.bytes += chunk.size;
+  const meta = { ...r };
+  recQueue = recQueue.then(() => idb.tx(['rec', 'chunks'], 'readwrite', (s) => { s.chunks.put(chunk, chunkKey(r.file, n)); s.rec.put(meta, r.file); }))
+    .catch((e) => {
+      console.error(e);
+      if (!rec.warned) { rec.warned = true; window.dispatchEvent(new CustomEvent('rr-save-failed', { detail: 'recording' })); }
+    });
   return true;
 }
 async function recStop() {
   if (!rec.record) return null;
-  const r = rec.record; rec.record = null; rec.file = null;
+  const r = rec.record; rec.record = null; rec.file = null; rec.warned = false;
   r.at = Date.now();
-  await recQueue; await idb.put('rec', r.file, r);
+  await recQueue; await finishRec(r);
   return r.file;
 }
 async function recList() {
-  return (await idb.entries('rec')).map(([file, r]) => ({ file, sessionId: r.sessionId, bytes: r.chunks.reduce((a, c) => a + c.size, 0), at: r.at, live: file === rec.file }))
+  return (await idb.entries('rec')).map(([file, r]) => ({ file, sessionId: r.sessionId, bytes: r.blob ? r.blob.size : r.bytes || 0, at: r.at, live: file === rec.file }))
     .sort((a, b) => a.file.localeCompare(b.file));
 }
 async function recShow(file) {
   const r = await idb.get('rec', String(file)); if (!r) throw new Error('That recording is gone.');
-  return saveFile(new Blob(r.chunks, { type: r.type || 'audio/webm' }), file.replace(/^s\d+-/, ''));
+  return saveFile(r.blob ? r.blob : await finishRec(r).then(audioOf), file.replace(/^s\d+-/, ''));
 }
-async function recDelete(file) { if (String(file) !== rec.file) await idb.del('rec', String(file)); return true; }
+async function recDelete(file) {
+  const f = String(file); if (f === rec.file) return true;
+  await idb.tx(['rec', 'chunks'], 'readwrite', (s) => { s.rec.delete(f); s.chunks.delete(idb.range(f + '|')); });
+  return true;
+}
 
 // ---------------------------------------------------------------- backup and restore
 // The same .zip layout as the desktop app: roll-ready.sqlite, media/…, recordings/…
+async function backupZip() {
+  const entries = [{ name: 'roll-ready.sqlite', data: new Uint8Array(await idb.get('files', 'db')) }];
+  for (const [file, blob] of await idb.entries('media')) entries.push({ name: 'media/' + file, data: blob });
+  for (const [file, r] of await idb.entries('rec')) if (file !== rec.file) entries.push({ name: 'recordings/' + file, data: audioOf(r) });
+  return { zip: await makeZip(entries), count: entries.length };
+}
 async function backupSave() {
   await persistNow();
-  const entries = [{ name: 'roll-ready.sqlite', data: await idb.get('files', 'db') }];
-  for (const [file, blob] of await idb.entries('media')) entries.push({ name: 'media/' + file, data: blob });
-  for (const [file, r] of await idb.entries('rec')) if (file !== rec.file) entries.push({ name: 'recordings/' + file, data: new Blob(r.chunks) });
-  entries[0].data = new Uint8Array(entries[0].data);
-  const zip = await makeZip(entries);
+  const { zip, count } = await backupZip();
   const name = `Roll Ready backup ${day()}.zip`;
   if (!(await saveFile(zip, name))) return null;
   const at = new Date().toISOString();
   store.kvSet('lastBackup', { at, file: name }); changed();
-  return { files: entries.length, bytes: zip.size, file: name };
+  return { files: count, bytes: zip.size, file: name };
 }
 
 async function backupRestore() {
   const f = await pickFile('.zip,application/zip');
   if (!f) return null;
+  await ready;
   const zip = await readZip(f);
   if (!zip.names.includes('roll-ready.sqlite')) throw new Error('That file isn\'t a Roll Ready backup.');
-  if (!confirm('Replace everything in Roll Ready with this backup?\n\nAll campaigns, soundboard files and recordings will be replaced by the ones in the backup. A safety copy of what you have now is kept on this device.')) return null;
-  const dbBytes = await zip.read('roll-ready.sqlite');
+  if (rec.record) throw new Error('Stop the recording first, then restore.');
+  if (!confirm('Replace everything in Roll Ready with this backup?\n\nAll campaigns, soundboard files and recordings will be replaced by the ones in the backup. A safety copy of what you have now is kept on this device (Settings → Your data).')) return null;
+  const dbBytes = (await zip.read('roll-ready.sqlite')).slice();
   // Open the backup's database on its own first: a damaged file stops here, with nothing touched.
   try { const test = new env.SQL.Database(dbBytes); test.exec('PRAGMA quick_check; SELECT count(*) FROM campaign;'); test.close(); }
   catch { throw new Error('That backup\'s data file is damaged, so nothing was restored.'); }
@@ -216,16 +270,32 @@ async function backupRestore() {
     if (!m || m[2] === '.' || m[2] === '..') continue;
     const data = await zip.read(n);
     if (m[1] === 'media') media.push([m[2], new Blob([data], { type: '' })]);
-    else recs.push([m[2], { file: m[2], sessionId: Number(m[2].match(/^s(\d+)-/)?.[1]) || 0, at: Date.now(), type: /\.(m4a|mp4)$/i.test(m[2]) ? 'audio/mp4' : 'audio/webm', chunks: [new Blob([data])] }]);
+    else { const type = /\.(m4a|mp4)$/i.test(m[2]) ? 'audio/mp4' : 'audio/webm'; recs.push([m[2], { file: m[2], sessionId: Number(m[2].match(/^s(\d+)-/)?.[1]) || 0, at: Date.now(), type, blob: new Blob([data], { type }) }]); }
   }
-  await persistNow();
+  await persistNow(); await persisting;
   stopped = true;
-  await idb.put('files', 'before-restore', await idb.get('files', 'db'));
-  await idb.put('files', 'db', dbBytes);
-  await idb.clear('media'); for (const [k, v] of media) await idb.put('media', k, v);
-  await idb.clear('rec'); for (const [k, v] of recs) await idb.put('rec', k, v);
+  try {
+    // What there is now, as a backup file, kept until the next restore (Settings → Your data offers it).
+    const { zip: safety } = await backupZip();
+    // One transaction: either all of the backup is in place, or (out of space, page closed) none of it.
+    await idb.tx(['files', 'media', 'rec', 'chunks'], 'readwrite', (s) => {
+      s.files.put({ blob: safety, at: Date.now() }, 'before-restore');
+      s.files.put(dbBytes, 'db');
+      s.media.clear(); for (const [k, v] of media) s.media.put(v, k);
+      s.rec.clear(); s.chunks.clear(); for (const [k, v] of recs) s.rec.put(v, k);
+    });
+  } catch (e) {
+    stopped = false;
+    throw new Error(/quota/i.test(e?.name + e?.message) ? 'There isn\'t enough space on this device to restore that backup, so nothing was changed.' : 'The backup couldn\'t be restored, so nothing was changed. ' + (e?.message || ''));
+  }
   setTimeout(() => location.reload(), 50);
   return { safety: 'kept on this device' };
+}
+
+async function safetyCopy() { const s = await idb.get('files', 'before-restore'); return s?.blob ? { at: s.at, bytes: s.blob.size } : null; }
+async function safetySave() {
+  const s = await idb.get('files', 'before-restore'); if (!s?.blob) throw new Error('There is no safety copy.');
+  return saveFile(s.blob, `Roll Ready before restore ${day(new Date(s.at))}.zip`);
 }
 
 // ---------------------------------------------------------------- player view
@@ -233,16 +303,24 @@ async function backupRestore() {
 // (or show on a TV with screen mirroring). It is the same player page as on the desktop, and like the
 // desktop player window it only ever receives what the GM's page sends: the public tracker state and
 // a picture or clip from the soundboard.
+// "Back to GM" only hides the layer, so the player view keeps its picture and the GM can still send
+// one from the soundboard or an entry: sending it brings the layer back up.
 let layer = null;
+let lastMedia = null;          // what is on the player view, sent again if its page (re)loads
 const tellGm = () => { const s = playerStatus(); listeners.player.forEach((cb) => cb(s)); };
-const playerStatus = () => ({ open: !!layer, theme: publicState.theme, board: false, dice: false });
+const playerStatus = () => ({ open: !!layer, shown: !!layer && !layer.hidden, theme: publicState.theme, board: false, dice: false });
+function playerShow(on) {
+  if (!layer || layer.hidden === !on) return;
+  if (!on && document.fullscreenElement === layer) document.exitFullscreen?.().catch(() => {});
+  layer.hidden = !on; tellGm();
+}
 const toPlayer = (msg) => layer?.querySelector('iframe')?.contentWindow?.postMessage(msg, location.origin);
 function playerOpen() {
-  if (layer) return true;
+  if (layer) { playerShow(true); return true; }
   layer = document.createElement('div');
   layer.className = 'webplayer';
   layer.innerHTML = '<iframe src="player.html" title="Player view"></iframe><button class="webplayer-back" type="button">Back to GM</button>';
-  layer.querySelector('button').addEventListener('click', playerClose);
+  layer.querySelector('button').addEventListener('click', () => playerShow(false));
   document.body.append(layer);
   tellGm();
   return true;
@@ -250,14 +328,14 @@ function playerOpen() {
 function playerClose() {
   if (!layer) return true;
   if (document.fullscreenElement === layer) document.exitFullscreen?.().catch(() => {});
-  layer.remove(); layer = null; tellGm();
+  layer.remove(); layer = null; lastMedia = null; tellGm();
   return true;
 }
 window.addEventListener('message', (e) => {
   const frame = layer?.querySelector('iframe');
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data) return;
   const m = e.data;
-  if (m.type === 'get') toPlayer({ type: 'state', state: publicState });
+  if (m.type === 'get') { toPlayer({ type: 'state', state: publicState }); if (lastMedia) toPlayer(lastMedia); }
   else if (m.type === 'theme') setPlayerTheme(m.theme);
   else if (m.type === 'full') { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); else layer.requestFullscreen?.().catch(() => {}); }
   else if (m.type === 'ended') listeners.board.forEach((cb) => cb({ type: 'ended', token: String(m.token) }));
@@ -310,10 +388,17 @@ const api = {
   displays: () => [],
   playerOpen: () => playerOpen(),
   playerClose: () => playerClose(),
+  playerHide: () => { playerShow(false); return true; },
+  safetyCopy: () => safetyCopy(),
+  safetySave: () => safetySave(),
+  safetyRemove: () => idb.del('files', 'before-restore').then(() => true),
   playerStatus: () => playerStatus(),
   playerMedia: (media) => {
     if (!layer) return false;
-    toPlayer({ type: 'media', media: media ? { ...media, url: undefined, blob: blobs.get(media.url) || null } : null });
+    if (media?.update) { if (lastMedia?.media?.token === media.token) lastMedia.media.volume = media.volume; toPlayer({ type: 'media', media }); return true; }
+    if (media) playerShow(true);
+    lastMedia = media ? { type: 'media', media: { ...media, url: undefined, blob: blobs.get(media.url) || null } } : null;
+    toPlayer(lastMedia || { type: 'media', media: null });
     return true;
   },
   playerTheme: (theme) => setPlayerTheme(theme),
@@ -333,11 +418,11 @@ window.dm = {
   web: true,
   call(method, ...args) {
     if (!Object.hasOwn(api, method) && !Object.hasOwn(pickers, method)) return Promise.reject(new Error('Unknown API method: ' + method));
-    if (pickers[method]) return ready.then(() => pickers[method](...args));
+    if (pickers[method]) return pickers[method](...args);
     return ready.then(async () => {
       if (stopped && writes.has(method)) throw new Error('Restoring a backup — one moment.');
       const out = await api[method](...args);
-      if (writes.has(method)) changed();
+      if (writes.has(method)) { if (hidden()) persistNow(); else changed(); }
       return out;
     });
   },

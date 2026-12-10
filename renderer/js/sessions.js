@@ -20,13 +20,15 @@ export function NoteInput({ sessionId, note, onDone, placeholder, inputRef }) {
   const [picked, setPicked] = useState(note ? mentionsIn(note.body).map((p) => ({ ...p, name: byId(p.type, p.id) ? label(byId(p.type, p.id)) : p.name })) : []);
   const [caret, setCaret] = useState(0);
   const [hi, setHi] = useState(0);
+  const [closed, setClosed] = useState(false);       // Escape or leaving the field closes the list until the next keystroke
   const own = useRef(); const ref = inputRef || own;
   useEffect(() => { if (note) ref.current?.focus(); }, []);
 
-  const before = text.slice(0, caret);
-  const m = before.match(/@([^@]*)$/);
+  const m = closed ? null : text.slice(0, caret).match(/@([^@]*)$/);
   let partial = m ? m[1] : null;
-  if (partial != null && (picked.some((p) => partial.startsWith(p.name)) || partial.length > 40)) partial = null;
+  // Just after a picked name ("@Tom " …) the list stays shut, but "@Tomas" can still be picked.
+  const after = (p) => partial === p.name || (partial.startsWith(p.name) && /^\W/.test(partial.slice(p.name.length)));
+  if (partial != null && (picked.some(after) || partial.length > 40)) partial = null;
   let hits = [];
   if (partial != null) {
     const q = partial.toLowerCase();
@@ -61,17 +63,17 @@ export function NoteInput({ sessionId, note, onDone, placeholder, inputRef }) {
       if (e.key === 'ArrowDown') { e.preventDefault(); return setHi((x) => Math.min(hits.length - 1, x + 1)); }
       if (e.key === 'ArrowUp') { e.preventDefault(); return setHi((x) => Math.max(0, x - 1)); }
       if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); return pick(hits[Math.min(hi, hits.length - 1)]); }
-      if (e.key === 'Escape') { e.preventDefault(); return setCaret(-1); }
+      if (e.key === 'Escape') { e.preventDefault(); return setClosed(true); }
     }
     if (e.key === 'Enter') { e.preventDefault(); submit(); }
     else if (e.key === 'Escape' && note) onDone?.();
   };
-  const track = (e) => setCaret(e.target.selectionStart);
+  const track = (e) => { setCaret(e.target.selectionStart); setClosed(false); };
 
   return html`<span class="noteinput">
     <input ref=${ref} value=${text} placeholder=${placeholder || 'Add a note — @ to link an NPC or quest, Enter to save'}
       onInput=${(e) => { setText(e.target.value); track(e); setHi(0); }} onKeyDown=${key} onKeyUp=${(e) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) track(e); }} onClick=${track}
-      onBlur=${() => setTimeout(() => setCaret(-1), 150)} />
+      onBlur=${() => setTimeout(() => setClosed(true), 150)} />
     ${partial != null ? html`<div class="menu up">
       ${hits.map((h, n) => html`<div class="mi ${n === hi ? 'hi' : ''} ${h.create ? 'create' : ''}" onMouseDown=${(e) => { e.preventDefault(); pick(h); }}>
         ${h.create ? html`+ Create NPC “${h.create}”` : html`<span>${h.name}</span><small>${h.type === 'npc' ? 'NPC' : 'Quest'}</small>`}</div>`)}

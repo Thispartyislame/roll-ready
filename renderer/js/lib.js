@@ -161,6 +161,7 @@ export async function flushSaves() {
 }
 window.addEventListener('beforeunload', () => { flushSaves(); });
 window.addEventListener('blur', () => { flushSaves(); });
+window.addEventListener('rr-flush', () => { flushSaves(); });   // web: the app is being hidden and may not come back
 
 // Deleting never asks first. The entry disappears at once and a toast offers Undo; the row is only
 // removed from the file when the toast goes (or the window loses focus, or the campaign changes).
@@ -322,7 +323,7 @@ export function tokenize(text, picked) {
 
 // ---------------------------------------------------------------- pinned reference panels
 // Stat blocks, spells and rules pinned beside the initiative tracker. Saved per campaign.
-export const pins = () => (S.kv['pins:' + S.cid] || []).filter((p) => byId(p.t, p.id));
+export const pins = () => (Array.isArray(S.kv['pins:' + S.cid]) ? S.kv['pins:' + S.cid] : []).filter((p) => p && Object.hasOwn(LIB, p.t) && byId(p.t, p.id));
 export const isPinned = (t, id) => pins().some((p) => p.t === t && p.id === id);
 export function togglePin(t, id) {
   const cur = pins();

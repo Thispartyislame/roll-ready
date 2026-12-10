@@ -1,11 +1,15 @@
 // Dice: expression parser, roller, roll history, the quick-roll bar and the draggable roller panel.
 import { html, useState, useEffect, useRef, S, notify, call, setKv, create, toast, d, clock, byId, WEB } from './lib.js';
+import { Icon } from './icons.js';
 
 // ---------------------------------------------------------------- parsing
 // Grammar:  term (("+" | "-") term)*      term = [count] "d" sides [("kh"|"kl"|"dh"|"dl") n]  |  number
 // Examples: 2d6+3   d20   4d6kh3   2d20kl1 + 5   1d12 + 2d4 - 1   d%
 export function parseDice(input) {
-  const src = String(input || '').toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+  // Spaces may go around + and −, but not inside a term: "1d20 5" is a typo, not a d205.
+  const raw = String(input || '').toLowerCase().replace(/−/g, '-').trim();
+  if (/[\dd%]\s+[\dd]/.test(raw.replace(/\s*([+-])\s*/g, '$1'))) throw new Error(`Couldn't read “${String(input).trim()}”. Put + or − between parts, like 1d20 + 5.`);
+  const src = raw.replace(/\s+/g, '');
   if (!src) throw new Error('Type a roll, like 2d6+3.');
   const terms = [];
   const re = /([+-]?)(?:(\d*)d(\d+|%)(?:(kh|kl|dh|dl)(\d+))?|(\d+))/y;
@@ -196,8 +200,8 @@ export function Dice() {
   if (!ui.open) return '';
   return html`<div class="dice" style="left:${pos.x}px;top:${pos.y}px">
     <div class="dhandle" onMouseDown=${(e) => { if (e.target.closest('button')) return; drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }; e.preventDefault(); }}>
-      <b>🎲 Dice roller</b>${WEB ? '' : html`<span class="muted">drag to move</span>
-      <button class="ghost popout" onClick=${popOutDice} title="Open the roller in its own window, which you can move to another screen">⧉ Pop out</button>`}
+      <b><${Icon} n="d20" size=${16} />Dice roller</b>${WEB ? '' : html`<span class="muted">drag to move</span>
+      <button class="ghost popout" onClick=${popOutDice} title="Open the roller in its own window, which you can move to another screen"><${Icon} n="popout" size=${14} />Pop out</button>`}
       <button class="x" onClick=${() => toggleDice(false)} title="Close (Ctrl+D)">×</button></div>
     <${DicePanel} log=${S.diceLog} act=${gmAct()} live=${!!byId('session', liveSessionId())} autofocus=${ui.open} />
   </div>`;
