@@ -52,6 +52,11 @@ export function clearToast() { clearTimeout(toast.t); S.toast = null; notify(); 
 export const themeChoice = () => window.rrTheme.get();
 export function setTheme(choice) { window.rrTheme.set(choice); setKv('theme', choice); notify(); }
 
+// The web version (iPad, iPhone, browsers) has the same API with a few differences: no pop-out windows,
+// files saved through the share sheet, and media served from the device's storage.
+export const WEB = !!window.dm?.web;
+export const mediaUrl = (file) => (WEB ? window.dm.mediaUrl(file) : 'rrmedia://media/' + encodeURIComponent(file));
+
 export async function call(method, ...args) {
   try { return await window.dm.call(method, ...args); }
   catch (e) { toast(String(e.message || e).replace(/^Error invoking remote method 'api': Error: /, '')); throw e; }

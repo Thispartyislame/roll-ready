@@ -27,6 +27,18 @@ Ready icon on your desktop that opens the app directly (pin it to Start or the t
 On a Mac, double-click `Make desktop shortcut (Mac).command`. Or build the installer below, which
 adds the desktop and Start menu icons itself.
 
+## On an iPad or iPhone
+
+The same app also runs in the browser as an installable web app, with its data stored on the
+device: open **https://thispartyislame.github.io/roll-ready/** in Safari, then Share → Add to Home
+Screen. It works offline. Backups move data between the desktop app and a tablet. See
+[On an iPad or iPhone](docs/USER-GUIDE.md#on-an-ipad-or-iphone) in the user guide.
+
+The web version is built by `npm run build:web` (output in `dist-web/`; needs `npm install` for
+sql.js) and published to GitHub Pages by `.github/workflows/web.yml` on every push to `main`.
+One-time setup: repository Settings → Pages → Source: **GitHub Actions**. To try it locally,
+serve the folder: `npx http-server dist-web` (any static server; it must be http(s), not a file).
+
 ## Build an installer
 
 ```

@@ -1,5 +1,5 @@
 // Dice: expression parser, roller, roll history, the quick-roll bar and the draggable roller panel.
-import { html, useState, useEffect, useRef, S, notify, call, setKv, create, toast, d, clock, byId } from './lib.js';
+import { html, useState, useEffect, useRef, S, notify, call, setKv, create, toast, d, clock, byId, WEB } from './lib.js';
 
 // ---------------------------------------------------------------- parsing
 // Grammar:  term (("+" | "-") term)*      term = [count] "d" sides [("kh"|"kl"|"dh"|"dl") n]  |  number
@@ -196,8 +196,8 @@ export function Dice() {
   if (!ui.open) return '';
   return html`<div class="dice" style="left:${pos.x}px;top:${pos.y}px">
     <div class="dhandle" onMouseDown=${(e) => { if (e.target.closest('button')) return; drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }; e.preventDefault(); }}>
-      <b>🎲 Dice roller</b><span class="muted">drag to move</span>
-      <button class="ghost popout" onClick=${popOutDice} title="Open the roller in its own window, which you can move to another screen">⧉ Pop out</button>
+      <b>🎲 Dice roller</b>${WEB ? '' : html`<span class="muted">drag to move</span>
+      <button class="ghost popout" onClick=${popOutDice} title="Open the roller in its own window, which you can move to another screen">⧉ Pop out</button>`}
       <button class="x" onClick=${() => toggleDice(false)} title="Close (Ctrl+D)">×</button></div>
     <${DicePanel} log=${S.diceLog} act=${gmAct()} live=${!!byId('session', liveSessionId())} autofocus=${ui.open} />
   </div>`;

@@ -1,0 +1,40 @@
+# Builds the web version (iPad, iPhone, browsers) and publishes it with GitHub Pages.
+# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+name: Web version
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Only sql.js is needed to build (not Electron), so it is fetched on its own.
+      - run: |
+          npm pack sql.js@1.13.0 --pack-destination "$RUNNER_TEMP"
+          mkdir -p node_modules/sql.js
+          tar xzf "$RUNNER_TEMP/sql.js-1.13.0.tgz" -C node_modules/sql.js --strip-components=1
+      - run: node tools/build-web.js dist-web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

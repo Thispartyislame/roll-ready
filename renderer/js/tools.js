@@ -1,5 +1,5 @@
 // Always-available tools: stopwatch, command palette, shortcut reference, and the settings screen.
-import { html, useState, useEffect, useLayoutEffect, useRef, S, notify, call, create, edit, del, open, go, openCampaign, label, tagsOf, nameScore, toast, TIERS, themeChoice, setTheme, flushSaves } from './lib.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, S, notify, call, create, edit, del, open, go, openCampaign, label, tagsOf, nameScore, toast, TIERS, themeChoice, setTheme, flushSaves, WEB } from './lib.js';
 import { Icon } from './icons.js';
 import { isRecording, toggleRecording } from './recording.js';
 import { openDemo, demoCampaign, importCampaign } from './demo.js';
@@ -45,14 +45,14 @@ function actions() {
     { name: 'Previous turn', hint: '←, in the tracker', words: 'initiative back', run: () => { step(-1); toast(whoseTurn()); } },
     { name: 'Roll dice', hint: 'Ctrl+E — or type a roll here, like 2d6+3', words: 'quick roll', run: () => hooks.quickRoll() },
     { name: 'Open the dice roller and history', hint: 'Ctrl+D', words: 'roll log', run: () => toggleDice(true) },
-    { name: S.player?.dice ? 'Close the pop-out dice roller' : 'Pop out the dice roller', hint: 'its own window, for another screen', words: 'dice roll window second monitor', run: () => (S.player?.dice ? call('diceClose') : popOutDice()) },
+    ...(WEB ? [] : [{ name: S.player?.dice ? 'Close the pop-out dice roller' : 'Pop out the dice roller', hint: 'its own window, for another screen', words: 'dice roll window second monitor', run: () => (S.player?.dice ? call('diceClose') : popOutDice()) }]),
     { name: 'Start a timer', hint: 'countdown in rounds or minutes', words: 'countdown new timer', run: () => toggleTimers(true) },
     { name: 'Start or pause the stopwatch', hint: 'Ctrl+T', words: 'timer', run: toggleTimer },
     { name: 'New note', hint: 'Ctrl+J', words: 'write session log', run: async () => { if (!activeSession()) await startSession(); hooks.note(); } },
     { name: 'Emergency NPC', hint: 'Ctrl+N', words: 'generate random character name', run: () => toggleEmergency(true) },
-    { name: 'Pop out player view', hint: 'Ctrl+Shift+P', words: 'second monitor screen window display', run: () => popOutPlayer() },
+    { name: WEB ? 'Show player view' : 'Pop out player view', hint: 'Ctrl+Shift+P', words: 'second monitor screen window display', run: () => popOutPlayer() },
     ...(S.player?.open ? [{ name: 'Close player view', hint: '', words: 'window', run: () => call('playerClose') }] : []),
-    { name: S.player?.board ? 'Close the pop-out soundboard' : 'Pop out the soundboard', hint: 'Ctrl+Shift+B', words: 'sound board deck window', run: toggleBoard },
+    ...(WEB ? [] : [{ name: S.player?.board ? 'Close the pop-out soundboard' : 'Pop out the soundboard', hint: 'Ctrl+Shift+B', words: 'sound board deck window', run: toggleBoard }]),
     { name: isRecording() ? 'Stop recording' : 'Record session audio', hint: '', words: 'microphone record audio transcript', run: toggleRecording },
     { name: 'Back up everything', hint: '', words: 'backup save export zip', run: backup },
     { name: 'Stop all sounds', hint: '', words: 'soundboard silence picture video', run: stopAll },
@@ -169,7 +169,7 @@ export async function backup() {
   toast(`Backup saved: ${r.file} (${(r.bytes / 1048576).toFixed(1)} MB).`, { ms: 6000 });
 }
 async function restore() {
-  await flushSaves();
+  if (!WEB) await flushSaves();       // on the web the file chooser must open inside the tap; restoring replaces everything anyway
   if (isRecording()) return toast('Stop the recording first, then restore.');
   await call('backupRestore').catch(() => null);      // on success the window reloads with the restored data
 }
@@ -246,8 +246,10 @@ export function SettingsScreen() {
     <${Thresholds} />
     <section><h2>Keyboard shortcuts <small>press ? on any screen to see this list</small></h2><${ShortcutTable} /></section>
     <section><h2>Your data</h2>
-      <p>Everything is stored on this computer: one data file, plus two folders beside it for soundboard files and pictures (<code>roll-ready-media</code>) and session recordings (<code>roll-ready-recordings</code>).</p>
-      <p><code>${S.dbFile}</code> <button onClick=${() => call('showDataFile')}>Show in folder</button></p>
+      ${WEB ? html`<p>Everything is stored on this device, inside Roll Ready: your campaigns, soundboard files, pictures and recordings. Nothing is sent anywhere. Deleting Roll Ready from the home screen, or clearing this site's data in Settings, deletes it too, so back up now and then.</p>
+      <p class="muted">A backup made here restores in the desktop app, and a desktop backup restores here: that's how to move a campaign between a computer and this device.</p>`
+      : html`<p>Everything is stored on this computer: one data file, plus two folders beside it for soundboard files and pictures (<code>roll-ready-media</code>) and session recordings (<code>roll-ready-recordings</code>).</p>
+      <p><code>${S.dbFile}</code> <button onClick=${() => call('showDataFile')}>Show in folder</button></p>`}
       <div class="rowbtns"><button class="primary" onClick=${backup}>Back up everything…</button><button onClick=${restore}>Restore from a backup…</button></div>
       <p class="muted">${S.kv.lastBackup ? `Last backup: ${new Date(S.kv.lastBackup.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} — ${S.kv.lastBackup.file}` : 'No backup made yet.'}
         ${' '}A backup is a single .zip with all of it. Restoring replaces everything here with the backup, after saving a safety copy of what you have now.</p>

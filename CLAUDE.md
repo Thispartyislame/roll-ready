@@ -76,6 +76,32 @@ the startup sweep drops pictures whose NPC, location or monster no longer exists
   installer (NSIS, assisted) makes desktop and Start menu shortcuts. New preload files must be added
   to `build.files` in `package.json`.
 
+## Web version (iPad / iPhone)
+
+A PWA built from the same renderer, published to GitHub Pages (`.github/workflows/web.yml`, on push
+to `main`; Pages source must be "GitHub Actions"). `tools/build-web.js [outdir]` (`npm run
+build:web`, default `dist-web/`) copies the renderer and data, adds `web/*` as `js/web/`, wraps
+`src/schema.js` + `src/db.js` unchanged into `js/web/store.js`, writes `index.html` (web CSP),
+`player.html` and `sw.js` (cache list + version hash). The build never deletes files.
+
+- `web/platform.js` stands in for `main.js` + `preload.js`: it defines `window.dm` (with
+  `web: true`) over the same method names. SQLite is sql.js (WASM, pinned devDependency 1.13.0)
+  through the `DatabaseSync` shim in `web/env.js`; the database bytes, media and recordings live in
+  IndexedDB (`web/idb.js`). Saves are debounced and flushed when the page is hidden.
+  `sql.js export()` reopens the db, so `PRAGMA foreign_keys` is re-run after it.
+- Backups are the same ZIP as the desktop's (`web/zip.js` reads deflate via DecompressionStream),
+  so a backup moves data both ways. One tab at a time (Web Locks).
+- The player view is a full-screen layer holding `player.html` in an iframe; `web/player-shim.js`
+  gives it `window.table` over postMessage. Same rule: only publicState and playerMedia reach it.
+- In the renderer, `WEB` from `lib.js` hides pop-outs and changes wording; `mediaUrl()` gives a
+  blob: URL on web. Pickers must open inside the user's tap (iOS), so `platform.js` calls them
+  without awaiting anything first.
+- Responsive CSS at the end of `styles.css`: ≤999px nav becomes a drawer (☰), ≤640px phone layout
+  (one pane at a time via `.two.picked` + Back button, two-line tracker rows, bottom sheets).
+  The desktop window is never under 1000px wide, so these never apply there.
+- Tests: scratchpad `w3.js` (functional, emulated iPad, needs a web build served on :8765) and
+  `w2.js` (phone walkthrough + screenshots). Only emulated Chromium was tested, not real Safari.
+
 ## User guide
 
 `docs/USER-GUIDE.md` (screenshots in `docs/images/`, 1440×900, dark theme, demo campaign
@@ -103,6 +129,8 @@ shortcuts or behaviour change.
 
 - Smoke-test on Windows and macOS: launch, player view on a second display, full screen, installers.
 - Confirm the XP budget table against the official SRD 5.2 PDF.
+- Try the web version on a real iPad and iPhone in Safari (install, audio on silent, recording,
+  the share sheet for backups).
 
 ## Multi-agent setup
 

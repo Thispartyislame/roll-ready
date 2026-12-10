@@ -105,7 +105,7 @@ export function SessionScreen() {
     && (!npc || n.npc_ids.includes(Number(npc))) && (!quest || n.quest_ids.includes(Number(quest)))).reverse();
   const opts = (type) => [...S.c[type]].sort((a, b) => label(a).localeCompare(label(b))).map((e) => ({ id: e.id, label: label(e) }));
 
-  return html`<${TwoPane}
+  return html`<${TwoPane} picked=${!!cur || !!searching} onBack=${() => { setQ(''); setNpc(''); setQuest(''); go('session', null); }}
     list=${html`
       <button class="primary block" onClick=${startSession}><${Icon} n="play" size=${15} />Start a new session</button>
       <div class="searchbox">

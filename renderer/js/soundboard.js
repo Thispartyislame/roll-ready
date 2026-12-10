@@ -2,12 +2,13 @@
 // Sound plays here in the GM window; pictures and video go to the player view. A button can have a time
 // limit after which it stops and its picture disappears. The pop-out board (board.html) is only a remote:
 // it shows these buttons and reports which one was pressed.
-import { html, useState, useEffect, S, notify, call, create, edit, del, go, toast, byId, setKv } from './lib.js';
+import { html, useState, useEffect, S, notify, call, create, edit, del, go, toast, byId, setKv, WEB, mediaUrl } from './lib.js';
+export { mediaUrl };
 import { Field, Empty, useHotkey } from './components.js';
 
 const KEYS = '1234567890';
 const COLORS = [['', 'Plain'], ['blue', 'Blue'], ['violet', 'Violet'], ['good', 'Green'], ['orange', 'Orange'], ['bad', 'Red']];
-export const mediaUrl = (file) => 'rrmedia://media/' + encodeURIComponent(file);
+const OPEN_PV = WEB ? 'Open the player view (Initiative tracker → Player view)' : 'Pop out the player view (Ctrl+Shift+P)';
 const nameOf = (file) => file.replace(/^[a-z0-9]+-/, '');
 export const buttons = () => [...S.c.sound_button].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
 
@@ -78,11 +79,11 @@ export function fire(b) {
       takeDown();                                // one picture or clip on the table at a time
       onScreen = { id: b.id, token: p.token };
       call('playerMedia', { token: p.token, kind: b.visual_kind, url: mediaUrl(b.visual), volume: level(b), loop: !!b.loop });
-    } else if (!b.audio) return toast('Pop out the player view to show pictures and video (Ctrl+Shift+P).');
-    else toast('Playing the sound. Pop out the player view to show the picture too (Ctrl+Shift+P).');
+    } else if (!b.audio) return toast(`${OPEN_PV} to show pictures and video.`);
+    else toast(`Playing the sound. ${OPEN_PV} to show the picture too.`);
   }
   if (b.audio) {
-    p.audio = new Audio(mediaUrl(b.audio));
+    p.audio = WEB ? window.dm.makeAudio(mediaUrl(b.audio)) : new Audio(mediaUrl(b.audio));
     p.audio.loop = !!b.loop;
     if (b.fade > 0) { p.audio.volume = 0; ramp(p, () => level(byId('sound_button', b.id) || b), b.fade); } else p.audio.volume = level(b);
     // A sound on its own ends the button when it finishes. With a picture, the picture stays until its
@@ -104,7 +105,7 @@ export const isRevealed = (type, id) => onScreen?.id === `pic:${type}:${id}`;
 export function reveal(type, id) {
   if (isRevealed(type, id)) return takeDown();
   const file = pictureOf(type, id); if (!file) return;
-  if (!S.player?.open) return toast('Pop out the player view first (Ctrl+Shift+P), then show the picture.');
+  if (!S.player?.open) return toast(`${OPEN_PV} first, then show the picture.`);
   takeDown();
   onScreen = { id: `pic:${type}:${id}`, token: Date.now() + ':pic' };
   call('playerMedia', { token: onScreen.token, kind: 'image', url: mediaUrl(file) });
@@ -218,7 +219,7 @@ export function SoundboardScreen() {
       ${[['music', 'Music'], ['effect', 'Effects']].map(([k, l]) => html`<label class="sbvol" title=${`${l} volume, on top of each button's own`}>${l}
         <input type="range" min="0" max="100" step="5" value=${vol[k]} onInput=${(e) => setChannelVolume(k, Number(e.target.value))} /><span>${vol[k]}%</span></label>`)}
       <button onClick=${stopAll} disabled=${!playing.size && !onScreen} title="Stop every sound and take down the picture (Esc)">■ Stop all</button>
-      <button class=${S.player?.board ? 'on' : ''} onClick=${toggleBoard} title="A small window of these buttons that stays on top of other windows (Ctrl+Shift+B)">${S.player?.board ? 'Close pop-out board' : 'Pop out board'}</button>
+      ${WEB ? '' : html`<button class=${S.player?.board ? 'on' : ''} onClick=${toggleBoard} title="A small window of these buttons that stays on top of other windows (Ctrl+Shift+B)">${S.player?.board ? 'Close pop-out board' : 'Pop out board'}</button>`}
       <button class=${editing ? 'on' : ''} onClick=${() => { setEditing(!editing); setSel(null); }}>${editing ? '✓ Done editing' : '✎ Edit buttons'}</button>
     </div>
     <div class="sbbody">

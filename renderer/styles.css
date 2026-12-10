@@ -466,3 +466,99 @@ button.primary { box-shadow: 0 2px 10px var(--accent-shadow); }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 10px); } }
 button.block:has(> .ico) { display: flex; justify-content: center; }
 .recbtn .ico, .rowbtns .ico[class] { flex: none; }
+
+/* ---------------------------------------------------------------- tablet and phone (the web version)
+   The desktop window is never narrower than 1000px, so none of this changes the desktop app.
+   Under 1000px (iPad portrait, small windows) the sidebar becomes a menu that slides in; under 640px
+   (iPhone) two-pane screens show one pane at a time and the header and tracker rows fold up. */
+.menubtn, .backbtn, .navscrim { display: none; }
+html.web body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--nav); }
+html.web .app { background: var(--bg); }
+.webplayer { position: fixed; inset: 0; z-index: 200; background: var(--bg); }
+.webplayer iframe { width: 100%; height: 100%; border: 0; display: block; }
+.webplayer-back { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); opacity: .75; }
+.webplayer-back:hover, .webplayer-back:focus-visible { opacity: 1; }
+
+@media (pointer: coarse) {
+  button, select, .seg button { min-height: 36px; }
+  .x { min-width: 32px; min-height: 32px; }
+  header .jump kbd, .tracker .keyhint, .soundboard .keyhint { display: none; }
+  .crow input { border-color: var(--hair); }
+  nav a { padding: 10px 9px; }
+}
+
+@media (max-width: 999px) {
+  .app { grid-template-columns: 1fr; }
+  .menubtn { display: inline-flex; }
+  nav { position: fixed; z-index: 85; top: 0; bottom: 0; left: 0; width: min(280px, 84vw); padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    transform: translateX(-102%); transition: transform .2s ease-out; box-shadow: 0 0 40px var(--shadow); }
+  .navopen nav { transform: none; }
+  .navopen .navscrim { display: block; position: fixed; inset: 0; z-index: 84; background: var(--scrim); }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .timer { display: none; }
+  .two { grid-template-columns: 260px 1fr; }
+  .lookup .two { grid-template-columns: 280px 1fr; }
+  .lkbar { flex-wrap: wrap; }
+  .dice { left: auto !important; right: 8px !important; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; width: min(400px, calc(100vw - 16px)); max-height: 78vh; }
+  .dice .dhandle { cursor: default; }
+  .palette, .modal, .modal.wide, .enpc { width: calc(100vw - 20px); max-width: 720px; }
+  .overlay { padding-top: calc(4vh + env(safe-area-inset-top)); }
+  .timerpanel { position: fixed; left: 8px; right: 8px; top: calc(56px + env(safe-area-inset-top)); width: auto; max-height: 70vh; overflow-y: auto; }
+  .sbside { width: 320px; }
+  .grid.six { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 640px) {
+  html.web input, html.web select, html.web textarea { font-size: 16px; }     /* below 16px iOS zooms in on every tap */
+  header { padding: 6px 8px; gap: 6px; }
+  header .jump span, header .recbtn { font-size: 0; gap: 0; }
+  header .jump span { display: none; }
+  header .quickroll { display: none; }
+  header .quick { order: 9; flex-basis: 100%; }
+  header .timers button { padding-inline: 8px; }
+  .enpcbtn { padding-inline: 8px; }
+  /* One pane at a time. */
+  .two, .lookup .two { grid-template-columns: 1fr; }
+  .two > .detail { display: none; }
+  .two.picked > .listpane { display: none; }
+  .two.picked > .detail { display: block; }
+  .backbtn { display: inline-flex; margin: 0 0 10px -6px; }
+  .detail { padding: 12px 12px 40px; }
+  .grid, .grid.four, .pair { grid-template-columns: 1fr; }
+  .grid.six { grid-template-columns: repeat(3, 1fr); }
+  .facts { grid-template-columns: 1fr 1fr; }
+  .form .dhead { flex-wrap: wrap; }
+  .picture { flex-direction: column; } .picture img { max-width: 100%; }
+  .section > .picker input, .picker input { width: 100%; } .picker { display: block; }
+  .settings { padding: 14px 12px 40px; }
+  .condrow > input { width: 100%; }
+  .welcome input { width: min(340px, 86vw); }
+  /* Tracker: each combatant on two lines — who and the turn controls, then AC, HP and damage. */
+  .tbar { gap: 6px; } .tbar .round { font-size: 18px; }
+  .addbar { flex-wrap: wrap; } .addbar .picker.grow { flex: 1 1 60%; } .adhoc { flex-wrap: wrap; border-left: none; padding-left: 0; width: 100%; } .adhoc input.aname { flex: 1; width: auto; }
+  .crow { grid-template-columns: 14px 42px minmax(0, 1fr) auto; grid-template-areas: "turn init who btns" "ac hp hp dmg"; row-gap: 6px; }
+  .crow > .turn { grid-area: turn; } .crow > .init { grid-area: init; } .crow > .who { grid-area: who; } .crow > .btns { grid-area: btns; }
+  .crow > .ac { grid-area: ac; grid-column: 1 / span 2; } .crow > .hp { grid-area: hp; } .crow > .dmg { grid-area: dmg; }
+  .tracker { grid-template-rows: minmax(0, 1fr) minmax(0, 34%); }
+  /* Soundboard: buttons first, the editor below them. */
+  .sbbody { flex-direction: column; } .sbside { width: auto; border-left: none; border-top: 1px solid var(--line); max-height: 55%; }
+  .sbgrid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); grid-auto-rows: 84px; }
+  .soundboard .tbar { flex-wrap: wrap; } .sbvol input { width: 90px; }
+  .enpc .ef { grid-template-columns: 72px 1fr auto auto; } .enpcacts, .enpcsave { flex-wrap: wrap; }
+  .keycols { grid-template-columns: 1fr; }
+  .dice { right: 0 !important; left: 0 !important; bottom: 0 !important; width: auto; border-radius: 10px 10px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .toast { left: 10px; right: 10px; transform: none; bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 640px) {
+  header .jump { flex: none; width: auto; min-width: 0; padding-inline: 9px; }
+  header .timers button { font-size: 0; gap: 0; padding-inline: 9px; }
+  header .enpcbtn { margin-left: auto; }
+  .tbar .danger.ghost { margin-left: auto; }
+}
+@media (max-width: 640px) {
+  /* The tracker scrolls as one page on a phone: the fighters first, the stat block below. */
+  .tracker { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .tmain { display: block; } .clist { overflow: visible; } .tside { overflow: visible; min-height: 40vh; }
+  .condmenu, .pvmenu { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: 70vh; overflow-y: auto; z-index: 70; }
+}
+@media (max-width: 999px) { header .quick { min-width: 150px; } header .quick > button { flex: none; } .quickroll input, .quickroll input:focus { width: 84px; } }

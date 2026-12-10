@@ -1,4 +1,5 @@
-import { html, useState, useRef, useEffect, S, edit, label, byId, open, nameScore, listOf, tagsOf } from './lib.js';
+import { html, useState, useRef, useEffect, S, edit, label, byId, open, go, nameScore, listOf, tagsOf } from './lib.js';
+import { Icon } from './icons.js';
 
 // Text input / textarea bound to a field of a stored entity; saves itself as you type.
 export function Bound({ type, obj, k, area, numeric, placeholder, cls = '', rows = 3, ...rest }) {
@@ -78,8 +79,13 @@ export function Links({ type, ids, onChange, onCreate, placeholder }) {
 export const Tags = ({ e }) => tagsOf(e).map((t) => html`<span class="tag">${t}</span>`);
 
 // Two-pane screen: searchable list on the left, detail on the right.
-export function TwoPane({ list, detail, wideList }) {
-  return html`<div class="two ${wideList ? 'widelist' : ''}"><div class="listpane">${list}</div><div class="detail">${detail}</div></div>`;
+// List on the left, the picked entry on the right. On a phone there is room for one at a time: the
+// list until something is picked (`picked`), then the entry with a Back button.
+export function TwoPane({ list, detail, wideList, picked, onBack }) {
+  const on = picked ?? S.route.id != null;
+  const back = onBack || (() => go(S.route.screen, null));
+  return html`<div class="two ${wideList ? 'widelist' : ''} ${on ? 'picked' : ''}"><div class="listpane">${list}</div>
+    <div class="detail"><button class="backbtn ghost" onClick=${back}><${Icon} n="prev" size=${16} />Back to the list</button>${detail}</div></div>`;
 }
 
 export function useHotkey(test, fn) {

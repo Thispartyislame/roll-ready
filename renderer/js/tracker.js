@@ -1,5 +1,5 @@
 // Initiative tracker — the screen that's open during combat. Everything is one click or one keystroke.
-import { html, useState, useRef, useEffect, S, byId, label, toast, num, call, notify, pins, togglePin, sign, mod, go } from './lib.js';
+import { html, useState, useRef, useEffect, S, byId, label, toast, num, call, notify, pins, togglePin, sign, mod, go, WEB } from './lib.js';
 import { Icon } from './icons.js';
 import { Picker, Empty, useHotkey } from './components.js';
 import { tracker, touch, order, isDown, step, removeCombatant, withUndo, rollAll, resetCombat, damage, addMonster, addNpc, addAdhoc, addEncounter, addParty, saveOutcome, pushPublic } from './combat.js';
@@ -115,7 +115,8 @@ function PlayerMenu() {
     <button class=${p.open ? 'on' : ''} onClick=${() => setOpen(!open)} title="Player-facing window for a second monitor, projector or shared screen"><${Icon} n="monitor" size=${16} />Player view</button>
     ${open ? html`<div class="pvmenu" onMouseLeave=${() => setOpen(false)}>
       ${p.open ? html`<button class="block" onClick=${() => call('playerClose')}>Close player view</button>`
-        : html`<button class="primary block" onClick=${() => popOutPlayer()}>Pop out player view</button>`}
+        : html`<button class="primary block" onClick=${() => popOutPlayer()}>${WEB ? 'Show player view' : 'Pop out player view'}</button>`}
+      ${WEB ? html`<div class="muted small">Fills the screen with what the players see, to turn towards the table or mirror to a TV. Tap “Back to GM” to return.</div>` : ''}
       ${displays.length > 1 ? html`<div class="cmhead">Send to display…</div>${displays.map((d) => html`<button class="block" onClick=${() => popOutPlayer(d.id)}>${d.label}</button>`)}` : ''}
       <div class="cmhead">What players see</div>
       <label class="check"><input type="checkbox" checked=${t.showHealth} onChange=${(e) => { t.showHealth = e.target.checked; touch(); }} /> Health as Healthy / Bloodied / Near death</label>

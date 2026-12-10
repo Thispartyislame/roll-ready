@@ -16,6 +16,7 @@ monsters come from the open SRD 5.2.
   - [Opening Roll Ready without a terminal](#opening-roll-ready-without-a-terminal)
   - [The demo campaign](#the-demo-campaign)
   - [Importing a campaign file](#importing-a-campaign-file)
+- [On an iPad or iPhone](#on-an-ipad-or-iphone)
 - [Finding your way around](#finding-your-way-around)
 - [Prep: your campaign world](#prep-your-campaign-world)
   - [NPCs, locations, factions and quests](#npcs-locations-factions-and-quests)
@@ -113,6 +114,47 @@ the sidebar, and create new ones in **Settings & about**.
 
 > **Upgrading from DM Helper?** The first time Roll Ready starts, it copies your DM Helper data and
 > upgrades the copy. Your original file is left untouched.
+
+## On an iPad or iPhone
+
+Roll Ready also runs on an iPad or iPhone (and on Android tablets and phones). It's the same app,
+in the browser, and once added to the Home Screen it opens full screen like any other app and works
+with no internet connection.
+
+**To install it:** open **https://thispartyislame.github.io/roll-ready/** in **Safari**, tap the
+**Share** button, then **Add to Home Screen**. Open it from the new icon from then on. (Safari can
+clear data of websites you haven't visited for a few weeks; an app on the Home Screen is kept.)
+
+![Running a fight on an iPad](images/ipad-tracker.png)
+
+On an iPad it looks like the computer version. On an iPhone the menu folds away behind the
+**☰** button in the top left, lists and their details show one at a time (tap **Back to the list**
+to return), and each combatant in the tracker takes two lines. The dice roller opens as a sheet from
+the bottom of the screen.
+
+<p>
+<img src="images/iphone-menu.png" width="292" alt="The menu on an iPhone">
+<img src="images/iphone-tracker.png" width="292" alt="The initiative tracker on an iPhone">
+</p>
+
+What's different from the computer version:
+
+- **Your data stays on that device**, separate from any computer. To move a campaign between a
+  computer and an iPad (either way), make a backup on one (Settings → Your data → **Back up
+  everything…**) and restore it on the other; the backup file is the same on both. On the iPad, the
+  backup opens the Share sheet: choose **Save to Files**, AirDrop or email.
+- **Deleting the Home Screen icon, or clearing Safari's website data, deletes everything in Roll
+  Ready on that device.** Back up now and then.
+- **The player view** fills the iPad's screen instead of opening a second window. Tap **Back to GM**
+  to return. To show it on a TV, use AirPlay screen mirroring, then show the player view when you
+  want the players to see it.
+- **No pop-outs**: the soundboard and dice roller don't pop out into their own windows.
+- **Sounds** play even with the ringer switch on silent. Keep Roll Ready open while it plays; iOS
+  pauses web apps in the background.
+- **Recordings** are kept inside Roll Ready. Use **Save a copy** to put one in Files or send it.
+- The screen stays on while Roll Ready is open.
+- Keyboard shortcuts work with a hardware keyboard (an iPad keyboard case, for example).
+- Roll Ready can only be open in one tab at a time; a second tab says so.
 
 ## Finding your way around
 

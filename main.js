@@ -82,7 +82,7 @@ function recAppend(bytes) { if (rec.fd == null) return false; fs.writeSync(rec.f
 function recStop() { if (rec.fd == null) return null; fs.closeSync(rec.fd); const f = rec.file; rec.fd = null; rec.file = null; return f; }
 function recList() {
   if (!fs.existsSync(recDir)) return [];
-  return fs.readdirSync(recDir).filter((f) => /^s\d+-.*\.webm$/.test(f)).sort().map((f) => {
+  return fs.readdirSync(recDir).filter((f) => /^s\d+-.*\.(webm|m4a|mp4)$/.test(f)).sort().map((f) => {
     const st = fs.statSync(path.join(recDir, f));
     return { file: f, sessionId: Number(f.match(/^s(\d+)-/)[1]), bytes: st.size, at: st.mtimeMs, live: f === rec.file };
   });

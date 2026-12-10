@@ -3,3 +3,5 @@ dist/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+dist-web/
+/tmp/

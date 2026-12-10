@@ -2,7 +2,7 @@
 // so they follow the theme. Use <Icon n="name" /> rather than emoji or text symbols.
 // Also: what each kind of world entry looks like (its icon and colour), and the badge that shows an
 // entry's picture or its initials in lists and headings.
-import { html, S } from './lib.js';
+import { html, S, mediaUrl } from './lib.js';
 
 const p = (d) => html`<path d=${d} />`;
 const c = (cx, cy, r, fill) => html`<circle cx=${cx} cy=${cy} r=${r} class=${fill ? 'fill' : ''} />`;
@@ -35,6 +35,7 @@ const P = {
   pin: [p('M9 3.5h6l-1 5.5 3.5 3.5h-11L10 9z'), p('M12 12.5v8')],
   plus: [p('M12 5v14M5 12h14')],
   prev: [p('M15 5l-7 7 7 7')],
+  menu: [p('M4 7h16M4 12h16M4 17h16')],
   next: [p('M9 5l7 7-7 7')],
   popout: [p('M14 4h6v6'), p('M20 4l-8.5 8.5'), p('M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5')],
   check: [p('M5 12.5l4.5 4.5L19 7')],
@@ -71,6 +72,6 @@ export function Badge({ type, e, name, size = 'md' }) {
   const file = e && S.kv[`img:${type}:${e.id}`];
   const text = name ?? e?.name ?? e?.title ?? '';
   return html`<span class="badge ${size} t-${k.tone}" aria-hidden="true">${file
-    ? html`<img src=${'rrmedia://media/' + encodeURIComponent(file)} alt="" draggable="false" />`
+    ? html`<img src=${mediaUrl(file)} alt="" draggable="false" />`
     : initials(text)}</span>`;
 }

@@ -1,7 +1,7 @@
 // Session audio recording. Records the microphone in this window and hands the audio to the main
 // process every few seconds, which appends it to a file in "roll-ready-recordings" beside the database.
 // The file is an ordinary .webm (Opus) audio file, attached to the live session.
-import { html, useState, useEffect, S, notify, call, create, setKv, toast, label, today, byId } from './lib.js';
+import { html, useState, useEffect, S, notify, call, create, setKv, toast, label, today, byId, WEB } from './lib.js';
 import { Icon } from './icons.js';
 
 const R = { rec: null, starting: false, stream: null, started: 0, file: null, sessionId: null, queue: Promise.resolve() };
@@ -22,9 +22,12 @@ async function begin() {
   // A recording belongs to a session; start one quietly if none is live.
   let s = byId('session', S.kv['activeSession:' + S.cid]);
   if (!s) { s = await create('session', { date: today(), title: '' }); await setKv('activeSession:' + S.cid, s.id); }
-  R.file = await call('recStart', s.id, s.title || 'Session');
+  // Opus in WebM where the browser can (desktop, Chrome); AAC in MP4 on iPad and iPhone.
+  const fmt = [['audio/webm;codecs=opus', 'webm'], ['audio/mp4', 'm4a'], ['audio/webm', 'webm']].find(([t]) => window.MediaRecorder?.isTypeSupported?.(t));
+  if (!fmt) { stream.getTracks().forEach((t) => t.stop()); return toast('This device can\'t record audio in Roll Ready.'); }
+  R.file = await call('recStart', s.id, s.title || 'Session', fmt[1], fmt[0].split(';')[0]);
   R.sessionId = s.id; R.stream = stream; R.started = Date.now(); R.queue = Promise.resolve();
-  const rec = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 48000 });
+  const rec = new MediaRecorder(stream, { mimeType: fmt[0], audioBitsPerSecond: 48000 });
   // Chunks are written in order, even though turning each one into bytes is asynchronous.
   rec.ondataavailable = (e) => { if (e.data.size) R.queue = R.queue.then(async () => call('recAppend', new Uint8Array(await e.data.arrayBuffer()))).catch(() => {}); };
   rec.onstop = async () => {
@@ -69,7 +72,7 @@ export function Recordings({ sessionId }) {
     ${list.map((r) => html`<div class="recrow" key=${r.file}>
       <span class="recname" title=${r.file}>${r.file.replace(/^s\d+-/, '')}</span>
       <span class="muted">${r.live ? 'recording now…' : size(r.bytes)}</span>
-      <button onClick=${() => call('recShow', r.file)}>Show in folder</button>
+      <button onClick=${() => call('recShow', r.file)}>${WEB ? 'Save a copy' : 'Show in folder'}</button>
       ${r.live ? '' : html`<button class="danger ghost" onClick=${async () => { if (confirm(`Delete the recording “${r.file.replace(/^s\d+-/, '')}”? The audio file is removed for good.`)) { await call('recDelete', r.file); load(); } }}>Delete</button>`}
     </div>`)}
     ${!list.length ? html`<div class="muted">No recordings for this session yet.</div>` : ''}

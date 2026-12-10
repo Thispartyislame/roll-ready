@@ -1,4 +1,5 @@
 import { html, render, useRef, useEffect, useStore, S, boot, go, lastOn, openCampaign, label, notify, call, clearToast, saveState, themeChoice, setTheme } from './lib.js';
+import { WEB, toast } from './lib.js';
 import { useHotkey } from './components.js';
 import { EntityScreen, PartyScreen } from './world.js';
 import { SessionScreen, NoteInput, activeSession, startSession } from './sessions.js';
@@ -81,12 +82,13 @@ function App() {
     : r.screen === 'soundboard' ? html`<${SoundboardScreen} />`
     : html`<${EntityScreen} key=${r.screen} type=${r.screen} />`;
 
-  return html`<div class="app">
+  return html`<div class="app ${S.navOpen ? 'navopen' : ''}">
+    <div class="navscrim" onClick=${() => { S.navOpen = false; notify(); }}></div>
     <nav>
       <select class="camp" value=${S.cid} onChange=${(e) => openCampaign(Number(e.target.value))} title="Switch campaign">
         ${S.campaigns.map((c) => html`<option value=${c.id}>${c.name || '(unnamed campaign)'}</option>`)}
       </select>
-      ${NAV.map(([k, l, icon]) => (l ? html`<a class="${r.screen === k ? 'on' : ''} ${KIND[k] ? 't-' + KIND[k].tone : ''}" onClick=${() => go(k, k === r.screen ? r.id : lastOn(k) ?? (k === 'session' ? act?.id ?? null : null))}>
+      ${NAV.map(([k, l, icon]) => (l ? html`<a class="${r.screen === k ? 'on' : ''} ${KIND[k] ? 't-' + KIND[k].tone : ''}" onClick=${() => { S.navOpen = false; go(k, k === r.screen ? r.id : lastOn(k) ?? (k === 'session' ? act?.id ?? null : null)); }}>
         <i><${Icon} n=${icon} /></i><span>${l}</span><em>${count(k)}</em></a>` : html`<h5>${k}</h5>`))}
       <span class="spacer"></span>
       <div class="navfoot">
@@ -97,6 +99,7 @@ function App() {
     </nav>
     <main>
       <header>
+        <button class="menubtn icobtn" onClick=${() => { S.navOpen = !S.navOpen; notify(); }} aria-label="Menu" title="Menu"><${Icon} n="menu" /></button>
         <button class="jump" onClick=${togglePalette} title="Jump to anything or run an action (Ctrl+K)"><${Icon} n="search" size=${16} /><span>Search</span><kbd>Ctrl K</kbd></button>
         ${act ? html`<div class="quick"><span class="live" title=${label(act)}>LIVE</span><${NoteInput} sessionId=${act.id} inputRef=${noteRef} placeholder="Quick note — @ links an NPC or quest (Ctrl+J)" /></div>`
           : html`<div class="quick"><button class="withico" onClick=${startSession}><${Icon} n="play" size=${15} />Start session</button></div>`}
@@ -119,10 +122,11 @@ S.player = { open: false, theme: 'auto' };
 window.dm.onPlayerStatus((status) => { S.player = status; notify(); });
 window.dm.onBoardEvent(onBoardEvent);
 window.dm.onDiceEvent(onDiceEvent);
+if (WEB) window.dm.onSaveFailed(() => toast('Couldn\'t save to this device\'s storage. Make a backup from Settings, then free up some space.', { ms: 10000 }));
 
 render(html`<${App} />`, document.getElementById('root'));
 // If loading ever fails, say so on screen instead of leaving an empty window.
 boot().then(async () => { S.player = await call('playerStatus'); notify(); }).catch((e) => {
-  document.getElementById('root').innerHTML = '<div class="welcome"><h1>Roll Ready</h1><p>Could not load your data.</p><code></code><p>Press F12 for details.</p></div>';
+  document.getElementById('root').innerHTML = `<div class="welcome"><h1>Roll Ready</h1><p>Could not load your data.</p><code></code><p>${WEB ? 'Close Roll Ready completely and open it again.' : 'Press F12 for details.'}</p></div>`;
   document.querySelector('#root code').textContent = String(e && e.message || e);
 });

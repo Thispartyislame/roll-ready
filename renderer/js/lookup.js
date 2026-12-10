@@ -1,6 +1,7 @@
 // Rules, spell, item and monster lookup. Everything is already in memory, so search is a plain scan per keystroke.
 import { html, useState, useRef, useEffect, S, byId, create, edit, del, go, notify, nameScore, md, esc } from './lib.js';
 import { Field, Empty } from './components.js';
+import { Icon } from './icons.js';
 import { StatBlock, MonsterActions, Pin, newHomebrew } from './monsters.js';
 
 // SRD 5.2 leaves some 2024 content out on purpose. When a search hits one of these names,
@@ -142,7 +143,7 @@ export function LookupScreen() {
       <span class="spacer"></span>
       <button onClick=${() => add('spell')}>+ Spell</button><button onClick=${() => add('item')}>+ Item</button><button onClick=${() => add('rule')}>+ House rule</button>
     </div>
-    <div class="two">
+    <div class="two ${ui.sel ? 'picked' : ''}">
       <div class="listpane">
         ${gap ? html`<div class="gap"><b>“${title(gap.name)}” isn't included in the open ruleset (SRD 5.2).</b> Check your ${gap.where}. You can add your own version with the + buttons above.
           ${ui.type === 'monster' || gap.where === 'Monster Manual' ? html`<div class="gapadd"><button class="primary" onClick=${() => newHomebrew(title(gap.name))}>+ Add “${title(gap.name)}” as a homebrew monster</button></div>` : ''}</div>` : ''}
@@ -156,7 +157,7 @@ export function LookupScreen() {
           ${all.length > res.length ? html`<div class="more">${all.length - res.length} more — keep typing to narrow it down</div>` : ''}
         </div>
       </div>
-      <div class="detail">
+      <div class="detail"><button class="backbtn ghost" onClick=${() => set({ sel: null, editing: false })}><${Icon} n="prev" size=${16} />Back to results</button>
         ${cur ? html`
           ${ct !== 'monster' ? html`<div class="lkhead">
             <${Pin} t=${ct} id=${cur.id} />
