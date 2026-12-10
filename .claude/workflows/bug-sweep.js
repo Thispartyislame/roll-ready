@@ -17,10 +17,12 @@ const VERDICTS = { type: 'object', properties: { verdicts: { type: 'array', item
   severity: { type: 'string', enum: ['high', 'medium', 'low'] }, fix: { type: 'string' } },
   required: ['title', 'file', 'line', 'confirmed', 'reproduced', 'reason', 'severity', 'fix'] } } }, required: ['verdicts'] }
 
+// args.focus adds a note to every hunter's brief, e.g. 'iPad and iPhone (the web build)'.
+const FOCUS = (args && typeof args.focus === 'string' && args.focus.trim()) ? `\n\nFocus this sweep especially on: ${args.focus.trim()}. Look at your area as it behaves there.` : ''
 const role = n => `Your role is defined in ${ROOT}/.claude/agents/${n}.md. Read that file first and follow it exactly. The repository is ${ROOT} (an Electron app with a web build for iPad/iPhone; npm deps are installed; Playwright and xvfb-run are available, NODE_PATH=$(npm root -g)). Put any scratch scripts or data in a new folder under /tmp/roll-ready-sweep/. Never edit repo files and never delete anything.`
 
 const results = await pipeline(HUNTERS,
-  n => agent(`${role(n)}\n\nRun a bug sweep of your area now. Return every real defect you found (an empty list is fine).`,
+  n => agent(`${role(n)}\n\nRun a bug sweep of your area now. Return every real defect you found (an empty list is fine).${FOCUS}`,
     { label: n, phase: 'Hunt', schema: FINDINGS }),
   (r, n) => {
     if (!r || !r.findings.length) { log(`${n}: no findings`); return { hunter: n, verdicts: [] } }

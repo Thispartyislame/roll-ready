@@ -142,6 +142,7 @@ shortcuts or behaviour change.
 `-ui`, `-media`, `-web`) and a skeptical `bug-verifier` that tries to refute each finding. They only read and
 run things; fixes are made afterwards, outside the sweep. `.claude/workflows/bug-sweep.js` runs the
 whole sweep (hunters in parallel, each hunter's list handed to the verifier); start it by asking for
-"the bug-sweep workflow"; `args.hunters` (a list of agent names) narrows it to some areas. When a new file or area is added, give it to one hunter's role file.
+"the bug-sweep workflow"; `args.hunters` (a list of agent names) narrows it to some areas and `args.focus` (text) tells
+every hunter what to concentrate on. When a new file or area is added, give it to one hunter's role file.
 The first sweep (36 confirmed bugs, all fixed) has a regression test: scratchpad `t12.js`.
 The second sweep (web, UI, media and combat hunters: 28 confirmed, all fixed) has `w6.js`.
