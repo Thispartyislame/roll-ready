@@ -1,10 +1,12 @@
 export const meta = {
   name: 'roll-ready-bug-sweep',
-  description: 'Five area bug hunters sweep Roll Ready; a skeptical verifier checks each hunter\'s findings',
+  description: 'Six area bug hunters sweep Roll Ready; a skeptical verifier checks each hunter\'s findings',
   phases: [{ title: 'Hunt', detail: 'one bug-hunter per area' }, { title: 'Verify', detail: 'bug-verifier tries to refute each finding' }],
 }
 const ROOT = (args && args.root) || '/home/user/roll-ready'
-const HUNTERS = ['bug-hunter-main', 'bug-hunter-data', 'bug-hunter-combat', 'bug-hunter-ui', 'bug-hunter-media']
+const ALL = ['bug-hunter-main', 'bug-hunter-data', 'bug-hunter-combat', 'bug-hunter-ui', 'bug-hunter-media', 'bug-hunter-web']
+// args.hunters narrows the sweep, e.g. { hunters: ['bug-hunter-web', 'bug-hunter-ui'] }
+const HUNTERS = (args && Array.isArray(args.hunters) && args.hunters.length) ? args.hunters.filter(h => ALL.includes(h)) : ALL
 const FINDINGS = { type: 'object', properties: { findings: { type: 'array', items: { type: 'object', properties: {
   title: { type: 'string' }, file: { type: 'string' }, line: { type: 'integer' },
   what: { type: 'string' }, trigger: { type: 'string' }, guess_severity: { type: 'string', enum: ['high', 'medium', 'low'] } },
@@ -15,7 +17,7 @@ const VERDICTS = { type: 'object', properties: { verdicts: { type: 'array', item
   severity: { type: 'string', enum: ['high', 'medium', 'low'] }, fix: { type: 'string' } },
   required: ['title', 'file', 'line', 'confirmed', 'reproduced', 'reason', 'severity', 'fix'] } } }, required: ['verdicts'] }
 
-const role = n => `Your role is defined in ${ROOT}/.claude/agents/${n}.md. Read that file first and follow it exactly. The repository is ${ROOT} (an Electron app; npm deps are installed; Playwright and xvfb-run are available, NODE_PATH=$(npm root -g)). Put any scratch scripts or data in a new folder under /tmp/roll-ready-sweep/. Never edit repo files and never delete anything.`
+const role = n => `Your role is defined in ${ROOT}/.claude/agents/${n}.md. Read that file first and follow it exactly. The repository is ${ROOT} (an Electron app with a web build for iPad/iPhone; npm deps are installed; Playwright and xvfb-run are available, NODE_PATH=$(npm root -g)). Put any scratch scripts or data in a new folder under /tmp/roll-ready-sweep/. Never edit repo files and never delete anything.`
 
 const results = await pipeline(HUNTERS,
   n => agent(`${role(n)}\n\nRun a bug sweep of your area now. Return every real defect you found (an empty list is fine).`,
