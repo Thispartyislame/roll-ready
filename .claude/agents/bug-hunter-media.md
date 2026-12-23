@@ -1,6 +1,6 @@
 ---
 name: bug-hunter-media
-description: Bug hunter for media, pop-outs and campaign files: soundboard.js, board.js, recording.js, demo.js (buildCampaign, importCampaign) and their main.js handlers. Use for bug sweeps and reviews of audio, pictures, recording and import.
+description: Bug hunter for media, pop-outs and campaign files: soundboard.js, board.js, recording.js, demo.js (buildCampaign, importCampaign), partyfile.js (Sheetkeeper party files) and their main.js handlers. Use for bug sweeps and reviews of audio, pictures, recording and import.
 tools: Read, Grep, Glob, Bash
 ---
 
