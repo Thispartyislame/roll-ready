@@ -122,6 +122,13 @@ async function campaignFileOpen() {
   if (!d || typeof d !== 'object' || !d.campaign || typeof d.campaign.name !== 'string') throw new Error('That file isn\'t a campaign file (it has no campaign name).');
   return d;
 }
+// A party file saved by Sheetkeeper (docs/party-files.md). The page checks what is in it (js/partyfile.js).
+async function partyFileOpen() {
+  const r = await dialog.showOpenDialog(win, { title: 'Load a party file', properties: ['openFile'], filters: [{ name: 'Party file', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  if (fs.statSync(r.filePaths[0]).size > 1024 * 1024) throw new Error('That file is too large to be a party file.');
+  return fs.readFileSync(r.filePaths[0], 'utf8');
+}
 
 async function backupRestore() {
   const r = await dialog.showOpenDialog(win, { title: 'Restore from a backup', properties: ['openFile'], filters: [{ name: 'Roll Ready backup', extensions: ['zip'] }] });
@@ -357,6 +364,7 @@ if (firstCopy) app.whenReady().then(() => {
     mediaPick: (want) => mediaPick(want),
     // demo campaign: its description, and its bundled sounds and pictures copied in like any other media
     campaignFileOpen: () => campaignFileOpen(),
+    partyFileOpen: () => partyFileOpen(),
     demoData: () => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'demo', 'demo.json'), 'utf8')),
     demoMedia: (name) => {
       const src = path.join(__dirname, 'data', 'demo', path.basename(String(name)));

@@ -216,8 +216,8 @@ press **Enter**: the entry exists and is open on the right. Everything you type 
 
 ### Your party
 
-Add your players' characters once per campaign under **Party**: name, player, AC, max HP and
-initiative bonus. They're loaded into the tracker every time you run an encounter.
+Add your players' characters once per campaign under **Party**: name, player, AC, max HP,
+initiative bonus and passive Perception (which only you see). They're loaded into the tracker every time you run an encounter.
 
 ![The party screen](images/party.png)
 
@@ -228,6 +228,20 @@ initiative bonus. They're loaded into the tracker every time you run an encounte
   **Use party size** sets it to the number of characters listed.
 
 This is not a character sheet, on purpose: it holds just enough to run initiative.
+
+#### Loading characters from Sheetkeeper
+
+If your players keep their characters in **Sheetkeeper**, you don't have to type them in. Get a party
+file from Sheetkeeper and choose **Load from Sheetkeeper…** on the Party screen (or in the command
+palette).
+
+- New characters are added. Ones you already have are brought up to date, found by their Sheetkeeper
+  sheet or by name. Nobody is removed, so each player can send you a file of their own.
+- What the file doesn't say stays as you had it. If you left **Max HP** blank on purpose, the file
+  fills it in; clear it again afterwards.
+- **Undo** in the message puts everything back.
+- Characters already in a fight keep the numbers they started with. Load the file before you load the
+  party into initiative.
 
 ### Encounters
 

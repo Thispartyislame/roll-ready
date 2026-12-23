@@ -69,6 +69,10 @@ the startup sweep drops pictures whose NPC, location or monster no longer exists
   (a file dialog; only the parsed JSON reaches the page). Every field is coerced and unresolved refs
   dropped, since the file comes from outside. Imports carry no media. When the format changes,
   keep the demo and imports working (test: scratchpad `t10.js`).
+- **Sheetkeeper link** (schema v5): Sheetkeeper is Steve's separate character sheet app for players; the two stay
+  separate and share a file. `partyfile.js` loads a party file (`docs/party-files.md`, sample beside it) into the
+  Party screen: matched by `sheet_id`, then name; never removes anyone; Undo. The format is a contract with the other
+  app, so changing it needs a matching change there.
 - The dice roller can pop out: `renderer/dice.html` + `js/dicewin.js` + `preload-dice.js` (a remote,
   like the soundboard board: it asks the GM window to roll; `DiceSync` / `onDiceEvent` in `dice.js`).
   `DicePanel` in `dice.js` is shared by the in-app panel and the pop-out.

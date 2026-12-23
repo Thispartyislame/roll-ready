@@ -276,4 +276,10 @@ module.exports = [
   ALTER TABLE sound_button ADD COLUMN fade INTEGER NOT NULL DEFAULT 0;           -- seconds to fade in and out
   ALTER TABLE sound_button ADD COLUMN members TEXT NOT NULL DEFAULT '[]';        -- for a scene: JSON array of button ids
   `,
+
+  // ---- v5: party files from Sheetkeeper (docs/party-files.md): passive Perception, and which sheet a character came from
+  `
+  ALTER TABLE party_member ADD COLUMN passive INTEGER;                           -- passive Perception; GM only
+  ALTER TABLE party_member ADD COLUMN sheet_id TEXT NOT NULL DEFAULT '';         -- the character's id in Sheetkeeper, '' if typed in here
+  `,
 ];

@@ -4,6 +4,7 @@ import { Icon, Badge } from './icons.js';
 import { Bound, Field, Select, Ref, Picker, Links, Tags, TwoPane, Empty } from './components.js';
 import { addNpc, addEncounter, addParty } from './combat.js';
 import { go as nav } from './lib.js';
+import { loadPartyFile } from './partyfile.js';
 import { Picture } from './soundboard.js';
 
 const NAMES = { npc: 'NPC', location: 'Location', faction: 'Faction', quest: 'Quest', encounter: 'Encounter' };
@@ -236,14 +237,15 @@ export function PartyScreen() {
   return html`<div class="settings"><section>
     <h2>Party <small>your players' characters — saved with this campaign and loaded into the tracker alongside encounters</small></h2>
     <table class="plain party">
-      ${list.length ? html`<tr class="th"><td>Character</td><td>Player</td><td>AC</td><td>Max HP</td><td>Init bonus</td><td></td></tr>` : ''}
+      ${list.length ? html`<tr class="th"><td>Character</td><td>Player</td><td>AC</td><td>Max HP</td><td>Init bonus</td><td title="Passive Perception: only you see it">Passive Perc.</td><td></td></tr>` : ''}
       ${list.map((p) => html`<tr key=${p.id}>
         <td><${Bound} type="party_member" obj=${p} k="name" /></td><td><${Bound} type="party_member" obj=${p} k="player" placeholder="optional" /></td>
-        <td class="qty">${N(p, 'ac', '—')}</td><td class="qty">${N(p, 'max_hp', '—')}</td><td class="qty">${N(p, 'init_bonus', '+0')}</td>
+        <td class="qty">${N(p, 'ac', '—')}</td><td class="qty">${N(p, 'max_hp', '—')}</td><td class="qty">${N(p, 'init_bonus', '+0')}</td><td class="qty">${N(p, 'passive', '—')}</td>
         <td><button class="x" title="Remove from the party" onClick=${() => del('party_member', p)}>×</button></td></tr>`)}
     </table>
     <div class="rowbtns"><input placeholder="+ Add a character — name, then Enter" onKeyDown=${add} />
-      <button class="primary" disabled=${!list.length} onClick=${() => { addParty(); go('tracker'); }}>⚔ Load party into initiative</button></div>
+      <button class="primary" disabled=${!list.length} onClick=${() => { addParty(); go('tracker'); }}>⚔ Load party into initiative</button>
+      <button onClick=${loadPartyFile} title="Add or update characters from a party file saved in Sheetkeeper">Load from Sheetkeeper…</button></div>
     <p class="muted">Leave Max HP blank if your players track their own hit points; those characters are never skipped at 0 HP.</p>
   </section>
   <section><h2>Encounter difficulty <small>used by the encounter builder</small></h2>

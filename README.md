@@ -69,7 +69,7 @@ Set the `ROLLREADY_DB` environment variable to point the app at a different file
 | Area | What it does |
 |---|---|
 | **NPCs, Locations, Factions, Quests** | Type a name, press Enter, it exists. Every field saves as you type. Link anything to anything and click through. Filter by name or tag. |
-| **Party** | Add your players' characters once per campaign (name, AC, max HP, initiative bonus). They load into the tracker with every encounter. |
+| **Party** | Add your players' characters once per campaign (name, AC, max HP, initiative bonus, passive Perception), or load them from a Sheetkeeper party file (`docs/party-files.md`). They load into the tracker with every encounter. |
 | **Sessions & notes** | Start a session, then log one-line notes. `@` links an NPC or quest as you type. The top bar has a quick-note field that works from any screen. Search every note by text, NPC or quest. |
 | **Encounters** | Add monsters with quantities, optional table names and fixed HP. Shows total XP and a difficulty label (Low / Moderate / High) for your party size and level. **Run encounter** loads every creature plus the party into the tracker, numbered (Goblin 1, Goblin 2…), with average or rolled hit points. |
 | **Initiative tracker** | Add from the monster library, NPCs, a prepped encounter, the party, or quick-add by name. HP, AC, damage/heal, conditions, concentration (with the save DC when damage lands), Bloodied tag, stat block alongside. A banner reminds you of conditions, concentration and timers when a combatant's turn starts. **End combat…** saves who's standing to the session log. The whole state survives a restart. |

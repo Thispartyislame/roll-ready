@@ -64,10 +64,10 @@
       "description": "Brannoch's net loft was overrun with rats. Cleared on the first night; Brannoch now owes the party a favour." }
   ],
   "party": [
-    { "name": "Asha Venn", "player": "Sam", "ac": 16, "max_hp": 31, "init_bonus": 3 },
-    { "name": "Borin Coppervein", "player": "Jo", "ac": 18, "max_hp": 38, "init_bonus": 0 },
-    { "name": "Cyl", "player": "Priya", "ac": 13, "max_hp": 22, "init_bonus": 4 },
-    { "name": "Dax Marlowe", "player": "Alex", "ac": 15, "max_hp": 27, "init_bonus": 2 }
+    { "name": "Asha Venn", "player": "Sam", "ac": 16, "max_hp": 31, "init_bonus": 3, "passive": 13 },
+    { "name": "Borin Coppervein", "player": "Jo", "ac": 18, "max_hp": 38, "init_bonus": 0, "passive": 11 },
+    { "name": "Cyl", "player": "Priya", "ac": 13, "max_hp": 22, "init_bonus": 4, "passive": 14 },
+    { "name": "Dax Marlowe", "player": "Alex", "ac": 15, "max_hp": 27, "init_bonus": 2, "passive": 10 }
   ],
   "encounters": [
     { "ref": "ambush", "name": "Ambush at the Tarred Docks", "hp_mode": "average", "npcs": ["sela"],

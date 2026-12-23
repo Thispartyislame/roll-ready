@@ -35,7 +35,7 @@ const ENT = {
   item: { cols: ['name', 'source', 'category', 'rarity', 'data'], json: ['data'], library: true },
   rule: { cols: ['name', 'source', 'category', 'section', 'body'], library: true },
   condition: { cols: ['name', 'description', 'leveled', 'sort_order'] },
-  party_member: { cols: ['campaign_id', 'name', 'player', 'ac', 'max_hp', 'init_bonus'], scoped: true },
+  party_member: { cols: ['campaign_id', 'name', 'player', 'ac', 'max_hp', 'init_bonus', 'passive', 'sheet_id'], scoped: true },
   timer: { cols: ['campaign_id', 'label', 'unit', 'duration', 'remaining', 'running', 'started_at', 'combatant_id', 'combatant_name'], scoped: true },
   sound_button: { cols: ['campaign_id', 'label', 'color', 'sort_order', 'audio', 'visual', 'visual_kind', 'volume', 'loop', 'duration', 'channel', 'fade', 'members'], json: ['members'], scoped: true },
   gen_table: { cols: ['key', 'name', 'category', 'top', 'save_as', 'builtin', 'entries'], json: ['entries'] },
@@ -223,7 +223,7 @@ class Store {
 
   // What an empty form field becomes: NULL for optional numbers/links, 0 or '' for NOT NULL columns.
   emptyFor(type, col) {
-    if (/^(location_id|parent_id|monster_id|ac|hp|max_hp|combatant_id)$/.test(col)) return null;
+    if (/^(location_id|parent_id|monster_id|ac|hp|max_hp|passive|combatant_id)$/.test(col)) return null;
     if (/^(party_level|party_size|duration|remaining|running|started_at|top|builtin|volume|loop|fade)$/.test(col)) return 0;
     if (col === 'init_bonus') return type === 'npc' ? null : 0;
     if (/^(level|leveled|sort_order)$/.test(col)) return 0;

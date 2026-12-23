@@ -1,0 +1,9 @@
+{
+  "kind": "sheetkeeper-party",
+  "version": 1,
+  "characters": [
+    { "id": "pc-example-1", "name": "Asha Venn", "player": "Sam", "ac": 16, "maxHp": 31, "initiative": 3, "passivePerception": 13 },
+    { "id": "pc-example-2", "name": "Borin Coppervein", "player": "Jo", "ac": 18, "maxHp": 38, "initiative": 0, "passivePerception": 11 },
+    { "id": "pc-example-3", "name": "Cyl", "ac": 13, "initiative": -1 }
+  ]
+}

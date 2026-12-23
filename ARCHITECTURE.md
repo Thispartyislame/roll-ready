@@ -96,7 +96,8 @@ SQLite in WAL mode with foreign keys on. Tables: `campaign`, `npc`, `location`, 
 session, window positions, pins, emergency-NPC history). Phase 2 (schema v2) adds `party_member` and
 `timer` (campaign-scoped), `difficulty_threshold` and `gen_table` (shared), gives `encounter_monster`
 its own id with `custom_name` / `hp_override`, and adds `campaign.party_level` / `party_size`,
-`encounter.hp_mode`, and `dice_log.session_id` / `combatant`.
+`encounter.hp_mode`, and `dice_log.session_id` / `combatant`. Schema v5 adds `party_member.passive`
+and `sheet_id` (the character's id in Sheetkeeper, see `docs/party-files.md`).
 
 **Default chosen: SQLite over flat files.** It gives real relations and cascading deletes for the
 "everything links to everything" requirement, atomic writes, and a single file to back up.

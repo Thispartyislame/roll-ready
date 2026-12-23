@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useLayoutEffect, useRef, S, notify, call, create, edit, del, open, go, openCampaign, label, tagsOf, nameScore, toast, TIERS, themeChoice, setTheme, flushSaves, WEB } from './lib.js';
 import { Icon } from './icons.js';
 import { isRecording, toggleRecording } from './recording.js';
+import { loadPartyFile } from './partyfile.js';
 import { openDemo, demoCampaign, importCampaign } from './demo.js';
 import { Bound, Field } from './components.js';
 import { roll, isDice, toggleDice, popOutDice } from './dice.js';
@@ -60,6 +61,7 @@ function actions() {
     { name: 'Stop all sounds', hint: '', words: 'soundboard silence picture video', run: stopAll },
     { name: demoCampaign() ? 'Open the demo campaign' : 'Add the demo campaign', hint: 'a sample campaign to explore', words: 'example sample tutorial saltwind', run: openDemo },
     { name: 'Import a campaign file', hint: 'adds it alongside your campaigns', words: 'open load json notion wiki', run: importCampaign },
+    ...(S.cid ? [{ name: 'Load the party from Sheetkeeper', hint: 'adds or updates your players\' characters', words: 'import party file characters json', run: loadPartyFile }] : []),
     { name: 'Start a new session', hint: '', words: 'begin', run: startSession },
     { name: 'Switch theme: ' + (window.rrTheme.resolved() === 'light' ? 'dark' : 'light'), hint: '', words: 'appearance mode night day', run: () => setTheme(window.rrTheme.resolved() === 'light' ? 'dark' : 'light') },
     { name: 'Keyboard shortcuts', hint: '?', words: 'help keys reference', run: () => toggleShortcuts(true) },

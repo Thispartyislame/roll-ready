@@ -91,7 +91,7 @@ async function fill(d, c, media) {
     put('quest', q, await create('quest', { title: str(q.title), description: str(q.description), status: str(q.status) || 'active', tags: str(q.tags),
       npc_ids: ids('npc', q.npcs), location_ids: ids('location', q.locations) }));
   }
-  for (const p of objs(d.party)) await create('party_member', { name: str(p.name), player: str(p.player), ac: num(p.ac), max_hp: num(p.max_hp), init_bonus: num(p.init_bonus) ?? 0 });
+  for (const p of objs(d.party)) await create('party_member', { name: str(p.name), player: str(p.player), ac: num(p.ac), max_hp: num(p.max_hp), init_bonus: num(p.init_bonus) ?? 0, passive: num(p.passive) });
   for (const e of objs(d.encounters)) {
     put('encounter', e, await create('encounter', { name: str(e.name), notes: str(e.notes), hp_mode: e.hp_mode === 'rolled' ? 'rolled' : 'average', npc_ids: ids('npc', e.npcs),
       monsters: objs(e.monsters).map((m) => ({ monster_id: monsterId(str(m.monster)), quantity: Math.min(99, Math.max(1, Math.floor(num(m.quantity) ?? 1))), custom_name: str(m.name), hp_override: null })).filter((m) => m.monster_id) }));

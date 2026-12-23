@@ -164,6 +164,13 @@ async function campaignFileOpen() {
   return d;
 }
 
+async function partyFileOpen() {
+  const f = await pickFile('.json,application/json');
+  if (!f) return null;
+  if (f.size > 1024 * 1024) throw new Error('That file is too large to be a party file.');
+  return f.text();
+}
+
 async function demoMedia(name) {
   const base = String(name).split(/[\\/]/).pop();
   if (!kindOf(base)) throw new Error('Missing demo file: ' + name);
@@ -432,7 +439,7 @@ const api = {
   diceOpen: () => false, diceClose: () => true, dicePush: () => true,
 };
 // These open a file chooser, so they run straight away, inside the tap.
-const pickers = { mediaPick, backupRestore, campaignFileOpen };
+const pickers = { mediaPick, backupRestore, campaignFileOpen, partyFileOpen };
 
 window.dm = {
   web: true,
