@@ -231,14 +231,17 @@ This is not a character sheet, on purpose: it holds just enough to run initiativ
 
 #### Loading characters from Sheetkeeper
 
-If your players keep their characters in **Sheetkeeper**, you don't have to type them in. Get a party
-file from Sheetkeeper and choose **Load from Sheetkeeper…** on the Party screen (or in the command
-palette).
+If your players keep their characters in **Sheetkeeper**, you don't have to type them in. In
+Sheetkeeper, each player chooses **Settings → Export party file** and sends you the file. In Roll
+Ready, choose **Load from Sheetkeeper…** on the Party screen (or in the command palette), once per
+file.
 
 - New characters are added. Ones you already have are brought up to date, found by their Sheetkeeper
   sheet or by name. Nobody is removed, so each player can send you a file of their own.
 - What the file doesn't say stays as you had it. If you left **Max HP** blank on purpose, the file
   fills it in; clear it again afterwards.
+- The numbers are what the sheet shows when it's exported, so ask players to end temporary effects
+  such as Mage Armor first.
 - **Undo** in the message puts everything back.
 - Characters already in a fight keep the numbers they started with. Load the file before you load the
   party into initiative.
