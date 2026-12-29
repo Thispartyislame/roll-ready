@@ -49,8 +49,8 @@ the visual rules). Where they conflict with this file, this file wins.
 - `tools.js`: stopwatch, command palette with actions, shortcut overlay (`?`), Settings with the
   editable thresholds grid. `app.js`: nav, header, global hotkeys.
 - **Licensing finding:** the "XP Budget per Character" table IS in SRD 5.2 (Gameplay Toolbox →
-  Combat Encounters), per the markdown conversion of the SRD used for the bundled data and
-  corroborated by SRD mirrors; not checked against the official PDF. Shipped as editable defaults.
+  Combat Encounters), page 202. All 60 values were checked against the official SRD 5.2 and
+  5.2.1 PDFs on 2026-12-29 and match. Shipped as editable defaults.
 
 ## Demo campaign
 
@@ -140,7 +140,6 @@ shortcuts or behaviour change.
 ## Still to do
 
 - Smoke-test on Windows and macOS: launch, player view on a second display, full screen, installers.
-- Confirm the XP budget table against the official SRD 5.2 PDF.
 - Try the web version on a real iPad and iPhone in Safari (install, audio on silent, recording,
   the share sheet for backups).
 

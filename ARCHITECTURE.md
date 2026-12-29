@@ -131,12 +131,11 @@ saved display is gone it opens centred on the primary display. Nothing listens o
 
 **Encounter difficulty thresholds.** The Phase 2 brief said not to assume the XP budget table is
 open content. What was found: the "XP Budget per Character" table (levels 1–20; Low / Moderate /
-High) **is** in SRD 5.2, under Gameplay Toolbox → Combat Encounters, in the markdown conversion of
-the SRD used to build `data/srd.json`, and SRD mirrors agree. It was **not** checked against the
-official PDF. Decision: ship it as *editable defaults* in `difficulty_threshold`, seeded once from
-`srd.json` (`xp_budget`) and never overwritten, with a grid in Settings to change any cell. If the
-table turns out not to be covered, deleting `xp_budget` from the bundled data leaves a working
-builder with an empty, GM-filled table. Monster XP by CR comes from the SRD stat blocks.
+High) **is** in SRD 5.2, under Gameplay Toolbox → Combat Encounters (page 202). All 60 values in
+`data/srd.json` were checked against the official SRD 5.2 and 5.2.1 PDFs on 2026-12-29 and match.
+Decision: ship it as *editable defaults* in `difficulty_threshold`, seeded once from
+`srd.json` (`xp_budget`) and never overwritten, with a grid in Settings to change any cell. Deleting
+`xp_budget` from the bundled data would leave a working builder with an empty, GM-filled table. Monster XP by CR comes from the SRD stat blocks.
 
 **Combat state persistence.** The tracker is one JSON record per campaign in `kv`
 (`tracker:<campaign id>`), written ~120 ms after any change, so a crash mid-fight loses nothing.
@@ -156,7 +155,6 @@ fields — the seam where Phase 3 could put a different source.
 
 - Should the player view later reach players' own devices over the local network? This build is a
   second window only.
-- The XP budget table: confirm against the official SRD 5.2 PDF (see above).
 - Round timers flag rather than auto-remove — say if you'd prefer removal.
 
 ## Room for Phase 3 (AI-assisted generation)
