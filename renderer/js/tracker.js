@@ -2,7 +2,7 @@
 import { html, useState, useRef, useEffect, S, byId, label, toast, num, call, notify, pins, togglePin, sign, mod, go, WEB } from './lib.js';
 import { Icon } from './icons.js';
 import { Picker, Empty, useHotkey } from './components.js';
-import { tracker, touch, order, isDown, step, removeCombatant, withUndo, rollAll, resetCombat, damage, addMonster, addNpc, addAdhoc, addEncounter, addParty, saveOutcome, pushPublic } from './combat.js';
+import { tracker, touch, order, isDown, step, removeCombatant, withUndo, rollAll, resetCombat, damage, addMonster, addNpc, addAdhoc, attachBlock, addEncounter, addParty, saveOutcome, pushPublic } from './combat.js';
 import { StatBlock } from './monsters.js';
 import { Picture } from './soundboard.js';
 import { EntryView } from './lookup.js';
@@ -246,9 +246,12 @@ export function TrackerScreen() {
     </div>
     <div class="tside">
       ${npc ? html`<${Picture} type="npc" id=${npc.id} compact />` : block ? html`<${Picture} type="monster" id=${block.id} compact />` : ''}
-      ${block ? html`<${StatBlock} m=${block} who=${shown.name} />`
+      ${block ? html`<${StatBlock} m=${block} who=${shown.name} />
+          ${shown.picked ? html`<button class="ghost" onClick=${() => { shown.monsterId = null; shown.picked = false; touch(); }}>Use a different stat block</button>` : ''}`
         : shown ? html`<div class="statblock"><div class="sbname">${shown.name}</div>
-            <div class="sbsub">${npc ? [npc.description, npc.personality].filter(Boolean).join(' — ') || 'NPC — no stat block linked.' : shown.kind === 'pc' ? 'Player character' : 'No stat block.'}</div></div>`
+            <div class="sbsub">${npc ? [npc.description, npc.personality].filter(Boolean).join(' — ') || 'NPC — no stat block linked.' : shown.kind === 'pc' ? 'Player character' : 'No stat block.'}</div>
+            ${shown.kind === 'pc' ? '' : html`<${Picker} key=${shown.id} placeholder="Find a stat block…" onPick=${(o) => attachBlock(shown, byId('monster', o.id))}
+              options=${S.monsters.map((m) => ({ id: m.id, label: m.name, sub: `CR ${m.cr || '—'} · ${m.source === 'SRD' ? 'SRD' : 'Mine'}` }))} />`}</div>`
         : html`<${Empty}>The selected combatant's stat block shows here. Pin spells, rules and stat blocks from the lookup to keep them below.<//>`}
       ${pins().map((p) => { const e = byId(p.t, p.id); return html`<details class="pin" open key=${p.t + p.id}>
         <summary><${Icon} n="pin" size=${15} />${e.name}<button class="x" title="Unpin" onClick=${(ev) => { ev.preventDefault(); togglePin(p.t, p.id); }}>×</button></summary>

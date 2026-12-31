@@ -99,6 +99,17 @@ export function addAdhoc({ name, init, hp, ac, pc }) {
   touch();
 }
 
+// Give a combatant that came without a stat block one from the library, for this fight only (an NPC's own
+// link is set on the NPC). It fills in blanks; anything the GM typed stays.
+export function attachBlock(c, m) {
+  if (!m) return;
+  c.monsterId = m.id; c.picked = true;
+  if (!c.maxHp) c.hp = c.maxHp = m.hp || 0;
+  c.ac ??= m.ac ?? null;
+  c.initBonus ||= m.init_bonus || 0;
+  touch();
+}
+
 // Load the campaign's saved party. Members already in the tracker are left alone. Players roll their own
 // initiative, so it starts blank.
 export function addParty({ quiet } = {}) {

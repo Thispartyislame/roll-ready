@@ -319,8 +319,12 @@ The tracker (**Ctrl+I**) is built for the middle of a fight: everything is one c
   bottom starts a new round. **◀** (or **←** or **P**) goes back.
 - Combatants whose HP is tracked are greyed out and skipped at 0 HP. Combatants without HP (usually
   player characters) are never skipped.
-- Click a row, or use **↑** and **↓**, to select a combatant. The right-hand panel shows its stat
-  block, with every attack, damage and save number clickable to roll.
+- Click a row, or use **↑** and **↓**, to select a combatant. The panel on the right
+  (below the list on smaller screens) shows its stat block, with every attack, damage and save
+  number clickable to roll. When nothing is selected it follows whoever's turn it is.
+- If a quick-added creature or an NPC has no stat block, type a monster's name into **Find a stat
+  block…** in that panel. It lasts for this fight, and fills in HP and AC only if you left them
+  blank. To link an NPC for good, set **Uses stat block** on the NPC.
 - You can type straight into any initiative, name, AC or HP box.
 
 ### Damage, healing and conditions
