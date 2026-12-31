@@ -51,6 +51,19 @@
   themeBtn.addEventListener('click', () => window.table.setTheme(theme === 'light' ? 'dark' : 'light'));
   document.getElementById('full').addEventListener('click', () => window.table.toggleFullscreen());
 
+  // Dock here / Undock (desktop only; the web version has one screen and no dock).
+  const dockBtn = document.getElementById('dock');
+  if (window.table.dockInfo) {
+    const drawDock = (i) => {
+      dockBtn.hidden = !i.docked && !i.available;
+      dockBtn.textContent = i.docked ? 'Undock' : 'Dock here';
+      dockBtn.title = i.docked ? 'Stop keeping the player view on one screen' : 'Fill this screen, and come back to it every time';
+    };
+    window.table.dockInfo().then(drawDock);
+    window.table.onDock(drawDock);
+    dockBtn.addEventListener('click', () => window.table.toggleDock());
+  }
+
   // A picture or clip the GM is showing the table. It covers the list until the GM takes it down, its time
   // limit runs out, or (for a clip) it ends.
   const stage = document.getElementById('media');

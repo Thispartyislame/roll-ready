@@ -128,6 +128,8 @@ combatants are left out before the data leaves the GM window; HP numbers, AC, no
 are never in it. The player window cannot call the data API (the main process rejects `api` calls
 from any window but the GM's). Window bounds, display and full-screen state are remembered; if the
 saved display is gone it opens centred on the primary display. Nothing listens on the network.
+The GM can dock it to a display (kv `playerDock`): it then opens there full screen, and `display-added`
+/ `display-removed` move it back or out of the GM's way. The player window is told only whether it is docked.
 
 **Encounter difficulty thresholds.** The Phase 2 brief said not to assume the XP budget table is
 open content. What was found: the "XP Budget per Character" table (levels 1–20; Low / Moderate /

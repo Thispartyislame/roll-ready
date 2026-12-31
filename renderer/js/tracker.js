@@ -113,12 +113,13 @@ function Adhoc() {
 
 // ---------------------------------------------------------------- player view controls
 export async function popOutPlayer(displayId) { pushPublic(); await call('playerOpen', displayId ?? null); }
+const dockPlayer = async (displayId) => { pushPublic(); await call('playerDock', displayId); };
 function PlayerMenu() {
   const [open, setOpen] = useState(false);
   const [displays, setDisplays] = useState([]);
   const t = tracker();
   const p = S.player || { open: false, theme: 'auto' };
-  useEffect(() => { if (open) call('displays').then(setDisplays); }, [open]);
+  useEffect(() => { if (open) call('displays').then(setDisplays); }, [open, S.player]);
   return html`<span class="condwrap">
     <button class=${p.open ? 'on' : ''} onClick=${() => setOpen(!open)} title="Player-facing window for a second monitor, projector or shared screen"><${Icon} n="monitor" size=${16} />Player view</button>
     ${open ? html`<div class="pvmenu" onMouseLeave=${() => setOpen(false)}>
@@ -127,7 +128,11 @@ function PlayerMenu() {
         <div class="muted small">Fills the screen with what the players see, to turn towards the table or mirror to a TV. Tap “Back to GM” to return; it keeps its place, and a picture you show from an entry or the soundboard brings it back up.</div>`
       : p.open ? html`<button class="block" onClick=${() => call('playerClose')}>Close player view</button>`
         : html`<button class="primary block" onClick=${() => popOutPlayer()}>Pop out player view</button>`}
-      ${displays.length > 1 ? html`<div class="cmhead">Send to display…</div>${displays.map((d) => html`<button class="block" onClick=${() => popOutPlayer(d.id)}>${d.label}</button>`)}` : ''}
+      ${displays.length > 1 ? html`<div class="cmhead">Send to display…</div>${displays.map((d) => html`<button class="block" onClick=${() => popOutPlayer(d.id)}>${d.label}</button>`)}
+        <div class="cmhead">Dock on display…</div>${displays.map((d) => html`<button class=${'block' + (p.dock?.id === d.id ? ' on' : '')} aria-pressed=${p.dock?.id === d.id} onClick=${() => dockPlayer(d.id)}>${d.label}</button>`)}
+        ${p.dock ? '' : html`<div class="muted small">Docked, it fills that screen and goes back there every time.</div>`}` : ''}
+      ${p.dock ? html`${p.dock.id == null ? html`<div class="muted small">The docked screen isn't connected. The player view goes back to it when it is.</div>` : ''}
+        <button class="block" onClick=${() => call('playerUndock')}>Undock</button>` : ''}
       <div class="cmhead">What players see</div>
       <label class="check"><input type="checkbox" checked=${t.showHealth} onChange=${(e) => { t.showHealth = e.target.checked; touch(); }} /> Health as Healthy / Bloodied / Near death</label>
       <div class="muted small">Never shown: HP numbers, stat blocks, your notes, or anyone marked Hidden.</div>

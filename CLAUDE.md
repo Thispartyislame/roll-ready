@@ -27,7 +27,7 @@ the visual rules). Where they conflict with this file, this file wins.
 
 - Schema v2 + `db.js`: party, thresholds, timers, generator tables, encounter lines with custom
   name / HP override, roll-log links. Upgrades a Phase 1 database in place.
-- `main.js`: player window (send to display, remembered bounds, F11/Esc, theme) relaying only the
+- `main.js`: player window (send to display, dock to a display via kv `playerDock`, remembered bounds, F11/Esc, theme) relaying only the
   sanitized `publicState()` from `combat.js`. `renderer/player.html` + `js/player.js` + `player.css`.
 - `dice.js` (parser, quick roll, history), `timers.js` (seconds / rounds), `combat.js`, `tracker.js`
   (keys, reminder banners, end-combat dialog, pins), `monsters.js`, `world.js` (encounter builder,

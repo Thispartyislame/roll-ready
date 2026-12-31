@@ -380,9 +380,14 @@ It **never** shows HP numbers, AC, stat blocks, your notes, or anyone you've hid
   it is on; **Esc** leaves full screen.
 - **Send to display…** in the **Player view** menu appears when more than one screen is
   connected, and opens the view on the one you pick.
+- **Dock it** to give it a permanent home, such as the table's TV. Pick a screen under **Dock on
+  display…** in the same menu, or drag the view there and click **Dock here** on it. Docked, it
+  fills that screen every time you open it, and goes back there if the screen is unplugged and
+  plugged in again. While that screen is missing, the view is an ordinary window. **Undock**, in
+  the menu or on the view, ends it, and so does **Send to display…**.
 - It **remembers** its size, position and screen. If that screen is no longer connected, it opens
   on your main screen instead.
-- The **Light/Dark** and **Full screen** buttons fade away, along with the mouse pointer, when
+- The **Light/Dark**, **Dock here** and **Full screen** buttons fade away, along with the mouse pointer, when
   the mouse is still.
 - It updates as you work. Closing it doesn't affect the tracker.
 
@@ -822,7 +827,8 @@ Ready is allowed to use it: on macOS in System Settings → Privacy & Security �
 Windows in Settings → Privacy & security → Microphone.
 
 **The player view opened on the wrong screen.** Use **Send to display…** in the tracker's
-**Player view** menu, or drag it and it will remember the new place.
+**Player view** menu, or drag it and it will remember the new place. To keep it on one screen for
+good, use **Dock on display…**.
 
 **I deleted something by mistake.** Click **Undo** in the message at the bottom of the window. If
 it has gone, restore from your most recent backup.

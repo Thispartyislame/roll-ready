@@ -271,14 +271,74 @@ const centeredOn = (d) => {
 };
 const overlaps = (b, d) => b.x < d.bounds.x + d.bounds.width - 80 && b.x + b.width > d.bounds.x + 80 && b.y < d.bounds.y + d.bounds.height - 80 && b.y + b.height > d.bounds.y;
 
-function tellGm() { if (win) win.webContents.send('player:status', { open: !!player, theme: publicState.theme, board: !!board, dice: !!diceWin }); }
+// Docking: the GM picks a display for the player view to live on. It opens there in full screen, and
+// returns there when that display is unplugged and comes back. Kept in kv `playerDock`.
+const displayKey = (d) => ({ id: d.id, label: d.label || '', width: d.size.width, height: d.size.height });
+function dockDisplay() {
+  const dock = store.kvGet('playerDock');
+  const all = screen.getAllDisplays();
+  if (!dock || all.length < 2) return null;      // on the only screen left it would cover the GM's window
+  // Ids can change when a screen is plugged back in, so fall back to the same name and size.
+  return all.find((d) => d.id === dock.id)
+    || all.find((d) => dock.label && d.label === dock.label && d.size.width === dock.width && d.size.height === dock.height) || null;
+}
+function playerStatus() {
+  const dock = store.kvGet('playerDock');
+  return { open: !!player, theme: publicState.theme, board: !!board, dice: !!diceWin, dock: dock ? { id: dockDisplay()?.id ?? null } : null };
+}
+// The player window's own Dock / Undock button: whether it is docked, and whether there is a second screen to dock on.
+const dockInfo = () => ({ docked: !!store.kvGet('playerDock'), available: screen.getAllDisplays().length > 1 });
+
+function tellGm() {
+  if (win) win.webContents.send('player:status', playerStatus());
+  if (player) player.webContents.send('player:dock', dockInfo());
+}
+
+// Move the open player window. Leaving full screen takes a moment on macOS, and a window can't be moved until it has.
+let placing = 0;
+function placePlayer(bounds, full) {
+  const turn = ++placing; const w = player;
+  const go = () => {
+    if (w.isDestroyed() || turn !== placing) return;
+    w.setBounds(bounds);
+    if (full) w.setFullScreen(true);
+  };
+  if (w.isFullScreen()) { w.once('leave-full-screen', () => setImmediate(go)); w.setFullScreen(false); } else go();
+}
+
+function playerDock(displayId) {
+  const d = screen.getAllDisplays().find((x) => x.id === displayId);
+  if (!d || screen.getAllDisplays().length < 2) return false;
+  store.kvSet('playerDock', displayKey(d));
+  if (player) { placePlayer(centeredOn(d), true); player.showInactive(); tellGm(); } else playerOpen();
+  return true;
+}
+function playerUndock() {
+  store.kvSet('playerDock', null);
+  if (player && player.isFullScreen()) placePlayer(centeredOn(screen.getDisplayMatching(player.getBounds())), false);
+  tellGm();
+  return true;
+}
+// A screen was plugged in or unplugged.
+function displaysChanged(added) {
+  if (player && store.kvGet('playerDock')) {
+    const d = dockDisplay();
+    if (d && added && (added.id === d.id)) placePlayer(centeredOn(d), true);
+    // The docked screen went away: the system moves the window to a remaining one, so don't let it cover the GM's.
+    else if (!d && player.isFullScreen()) { placePlayer(centeredOn(screen.getPrimaryDisplay()), false); if (win) win.focus(); }
+  }
+  tellGm();
+}
 
 function playerOpen(displayId) {
   const all = screen.getAllDisplays();
   const saved = store.kvGet('playerWindow');
   const chosen = displayId != null ? all.find((d) => d.id === displayId) : null;
+  if (chosen) store.kvSet('playerDock', null);      // sent somewhere else by hand: no longer docked
+  const dock = dockDisplay();
   let bounds; let full = false;
   if (chosen) bounds = centeredOn(chosen);
+  else if (dock) { bounds = centeredOn(dock); full = true; }
   else {
     // Reopen where it was — unless that monitor is gone, then fall back to the primary display.
     const home = saved && all.find((d) => d.id === saved.displayId);
@@ -286,8 +346,7 @@ function playerOpen(displayId) {
     else bounds = centeredOn(home || screen.getPrimaryDisplay());
   }
   if (player) {
-    if (player.isFullScreen()) player.setFullScreen(false);
-    player.setBounds(bounds); player.show(); player.focus();
+    placePlayer(bounds, full && !!dock); player.show(); player.focus(); tellGm();
     return true;
   }
   player = new BrowserWindow({
@@ -298,6 +357,8 @@ function playerOpen(displayId) {
   player.removeMenu();
   player.loadFile(path.join(__dirname, 'renderer', 'player.html'));
   if (full) player.once('ready-to-show', () => player && player.setFullScreen(true));
+  // Docked, it needs no attention: keep the keyboard on the GM window.
+  if (dock) player.once('enter-full-screen', () => { if (win) win.focus(); });
   player.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'Escape' && player.isFullScreen()) { player.setFullScreen(false); e.preventDefault(); }
@@ -356,7 +417,9 @@ if (firstCopy) app.whenReady().then(() => {
     displays: () => listDisplays(),
     playerOpen: (displayId) => playerOpen(displayId),
     playerClose: () => { if (player) player.close(); return true; },
-    playerStatus: () => ({ open: !!player, theme: publicState.theme, board: !!board, dice: !!diceWin }),
+    playerStatus: () => playerStatus(),
+    playerDock: (displayId) => playerDock(displayId),
+    playerUndock: () => playerUndock(),
     // A picture or clip the GM chose to show the table (or null to take it down). Like the tracker
     // state, the player window only ever receives what the GM window sends here.
     playerMedia: (media) => { if (player) player.webContents.send('player:media', media); return !!player; },
@@ -399,10 +462,15 @@ if (firstCopy) app.whenReady().then(() => {
     if (!Object.hasOwn(api, method)) throw new Error('Unknown API method: ' + method);
     return api[method](...args);
   });
-  // The player window's whole vocabulary: read the public state, toggle full screen, switch theme.
+  // The player window's whole vocabulary: read the public state, toggle full screen, switch theme, dock where it is.
   ipcMain.handle('player:get', () => publicState);
   ipcMain.handle('player:fullscreen', () => { if (player) player.setFullScreen(!player.isFullScreen()); return !!player && player.isFullScreen(); });
   ipcMain.handle('player:theme', (_e, theme) => setTheme(theme));
+  ipcMain.handle('player:dockInfo', () => dockInfo());
+  ipcMain.handle('player:dock', () => {
+    if (!player) return false;
+    return store.kvGet('playerDock') ? playerUndock() : playerDock(screen.getDisplayMatching(player.getBounds()).id);
+  });
   ipcMain.on('player:mediaEnded', (e, token) => { if (player && e.sender === player.webContents && win) win.webContents.send('board:event', { type: 'ended', token }); });
   // The soundboard window's whole vocabulary: read the button list, press a button, stop everything, ask to edit.
   ipcMain.handle('board:get', () => boardState);
@@ -423,6 +491,8 @@ if (firstCopy) app.whenReady().then(() => {
 
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
   createWindow();
+  screen.on('display-added', (_e, d) => displaysChanged(d));
+  screen.on('display-removed', () => displaysChanged(null));
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
